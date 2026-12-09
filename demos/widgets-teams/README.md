@@ -7,6 +7,7 @@ mcp/        Serveur MCP « mirelys-ops-mcp » (outils, ressources ui://, widgets
 agent/      Agent Teams SDK TypeScript (modes texte / carte / widget, route widget.callTool)
 infra/      Bicep (ACR, Container Apps, identité managée, Azure Bot + canal Teams)
 teams-app/  Manifeste Teams et script de paquet (sideload)
+copilot-app/ Agent déclaratif Microsoft 365 Copilot + plugin MCP (même serveur, même widget)
 azure.yaml  Projet azd : `azd up` déploie tout
 ```
 
@@ -37,6 +38,24 @@ azd up
 Puis dans Teams : Applications > Gérer vos applications > Charger une application personnalisée > `mirelys-agent.zip`.
 
 Sorties utiles : `azd env get-values` (`MCP_URL`, `AGENT_URL`, `BOT_ID`).
+
+## Microsoft 365 Copilot (même serveur MCP)
+
+Agent déclaratif « Mirelys Exploitation » avec un plugin MCP (`RemoteMCPServer`, découverte dynamique des outils, authentification `None` pour la démo). Ici, c'est **Copilot qui choisit l'outil** ; le widget `ui://mirelys/occupancy` est le même que dans Teams.
+
+```sh
+./copilot-app/build-package.sh   # lit MCP_URL dans azd, produit copilot-app/build/mirelys-copilot.zip
+```
+
+Charger le zip dans Teams (Applications > Charger une application personnalisée), puis ouvrir https://m365.cloud.microsoft/chat, choisir l'agent « Mirelys Exploitation », accepter la connexion au serveur MCP.
+
+Écarts Copilot / Teams documentés (« Supported MCP Apps capabilities in Copilot ») et traités :
+- `hostContext.availableDisplayModes` absent : le widget tente quand même le plein écran (Copilot le prend en charge).
+- `host-context-changed` absent : le widget ne sait pas quand l'utilisateur quitte le plein écran (bouton « Réduire » disponible).
+- CORS : le serveur accepte les origines `*.widget-renderer.usercontent.microsoft`.
+- Non vérifié : `_meta.ui.visibility: ["app"]` (simulate_offer, publish_offer) est listé comme pris en charge via son équivalent OpenAI ; si le widget ne peut pas les appeler dans Copilot, c'est la cause probable.
+
+Prérequis : licence Microsoft 365 Copilot, chargement d'applications personnalisées autorisé.
 
 ## Essayer en local (sans Teams)
 

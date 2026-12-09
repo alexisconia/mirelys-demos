@@ -189,7 +189,9 @@
         reportHeight();
       }
       async function requestDisplayMode(mode) {
-        if (!hostContext.availableDisplayModes?.includes(mode)) return displayMode;
+        // Teams publie availableDisplayModes ; Microsoft 365 Copilot ne le publie pas : on tente quand même.
+        const modes = hostContext.availableDisplayModes;
+        if (Array.isArray(modes) && !modes.includes(mode)) return displayMode;
         try {
           const result = await sendRequest("ui/request-display-mode", { mode });
           applyDisplayMode(result.mode ?? mode);
@@ -325,7 +327,7 @@
           ),
           fullscreen
             ? el("button", { type: "button", onclick: () => requestDisplayMode("inline") }, "Réduire")
-            : (hostContext.availableDisplayModes?.includes("fullscreen")
+            : (!Array.isArray(hostContext.availableDisplayModes) || hostContext.availableDisplayModes.includes("fullscreen")
                 ? el("button", { type: "button", onclick: () => requestDisplayMode("fullscreen") }, "Agrandir")
                 : null),
         ));

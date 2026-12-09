@@ -1,0 +1,24 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.19",
+  "version": "1.0.0",
+  "id": "9d2480d1-039c-4dc1-a948-6ce99de31646",
+  "developer": {
+    "name": "Mirelys (démo fictive)",
+    "websiteUrl": "https://example.com/mirelys",
+    "privacyUrl": "https://example.com/mirelys/privacy",
+    "termsOfUseUrl": "https://example.com/mirelys/terms"
+  },
+  "name": { "short": "Mirelys Exploitation", "full": "Mirelys Exploitation pour Copilot (démo, données fictives)" },
+  "description": {
+    "short": "Occupation, offres et revenu des hôtels Mirelys.",
+    "full": "Démo fictive : agent déclaratif Microsoft 365 Copilot branché sur le serveur MCP Mirelys. Les réponses s'affichent en widget interactif (MCP Apps)."
+  },
+  "icons": { "color": "color.png", "outline": "outline.png" },
+  "accentColor": "#182842",
+  "copilotAgents": {
+    "declarativeAgents": [{ "id": "mirelysExploitation", "file": "declarativeAgent.json" }]
+  },
+  "permissions": ["identity"],
+  "validDomains": []
+}
