@@ -5,19 +5,26 @@ import { createServer } from "./server.js";
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 
-// CORS : Microsoft 365 Copilot affiche les widgets sous {hash}.widget-renderer.usercontent.microsoft
-// et exige que le serveur MCP accepte cette origine (doc « Add MCP apps to declarative agents »).
-const WIDGET_ORIGIN = /^https:\/\/[a-z0-9-]+\.widget-renderer\.usercontent\.microsoft(\.com)?$/i;
+// CORS : Microsoft 365 Copilot appelle le serveur MCP depuis le navigateur (origine m365.cloud.microsoft,
+// teams.microsoft.com…) et affiche les widgets sous {hash}.widget-renderer.usercontent.microsoft.
+// Le serveur n'a ni cookie ni authentification et ne sert que des données fictives : toute origine
+// est acceptée, sans « credentials ». En production : liste blanche + authentification.
 app.use((req, res, next) => {
   const origin = req.header("origin");
-  if (origin && WIDGET_ORIGIN.test(origin)) {
+  if (origin) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "content-type, accept, authorization, mcp-session-id, mcp-protocol-version, last-event-id, x-api-key");
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      req.header("access-control-request-headers") ??
+        "content-type, accept, authorization, mcp-session-id, mcp-protocol-version, last-event-id, x-api-key",
+    );
     res.setHeader("Access-Control-Expose-Headers", "mcp-session-id, mcp-protocol-version");
+    res.setHeader("Access-Control-Max-Age", "600");
   }
   if (req.method === "OPTIONS") {
+    console.log(`[cors] préflight ${req.path} origine ${origin ?? "aucune"} en-têtes ${req.header("access-control-request-headers") ?? "-"}`);
     res.sendStatus(204);
     return;
   }
@@ -55,7 +62,7 @@ app.post("/mcp", async (req, res) => {
   const tool = rpc === "tools/call" ? ` ${body?.params?.name} ${JSON.stringify(body?.params?.arguments ?? {})}` : "";
   const client = (req.header("user-agent") ?? "").slice(0, 60);
   res.on("finish", () => {
-    console.log(`[mcp] ${rpc}${tool} -> ${res.statusCode} en ${Date.now() - started} ms (accept: ${accept || "aucun"}, client: ${client})`);
+    console.log(`[mcp] ${rpc}${tool} -> ${res.statusCode} en ${Date.now() - started} ms (origine: ${req.header("origin") ?? "aucune"}, accept: ${accept || "aucun"}, client: ${client})`);
   });
 
   const server = createServer();
