@@ -1,0 +1,23 @@
+# Dépendances et builds
+node_modules/
+dist/
+build/
+
+# azd : environnements locaux (contiennent des valeurs propres à l'abonnement)
+.azure/
+
+# Secrets locaux
+.env
+.env.*
+!.env.example
+local.settings.json
+
+# OS / éditeurs
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Claude Code local
+.claude/settings.local.json
