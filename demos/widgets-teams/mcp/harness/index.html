@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Banc d'essai widgets Mirelys (émulation de l'hôte Teams)</title>
+    <style>
+      body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f0f0f3; color: #242424; display: grid; grid-template-columns: minmax(380px, 640px) 1fr; gap: 16px; padding: 16px; min-height: 100vh; box-sizing: border-box; }
+      h1 { font-size: 16px; margin: 0 0 8px; }
+      .barre { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      button, select { font: inherit; font-size: 13px; padding: 4px 10px; }
+      .bulle { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.12); padding: 10px; margin-bottom: 12px; }
+      .bulle .auteur { font-size: 12px; color: #616161; margin-bottom: 6px; }
+      iframe { width: 100%; border: 0; display: block; height: 120px; transition: height .15s; }
+      .plein { position: fixed; inset: 40px; z-index: 10; background: #fff; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.35); padding: 0; }
+      .plein iframe { height: 100% !important; }
+      .voile { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 9; display: none; }
+      .voile.on { display: block; }
+      pre { background: #1e1e1e; color: #d4d4d4; font-size: 11px; padding: 10px; border-radius: 6px; height: calc(100vh - 80px); overflow: auto; margin: 0; white-space: pre-wrap; }
+      .ctx { font-size: 12px; background: #fff8e1; border: 1px solid #f0d58c; padding: 6px 8px; border-radius: 6px; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Hôte Teams émulé (handshake, taille, tools/call, plein écran)</h1>
+      <div class="barre">
+        <select id="tool">
+          <option value="get_occupancy">get_occupancy (ui://mirelys/occupancy)</option>
+          <option value="get_revenue_report">get_revenue_report (ui://mirelys/revenue-report)</option>
+        </select>
+        <button id="send">Envoyer le widget</button>
+        <label><input type="checkbox" id="noresult" /> ne pas envoyer tool-result (test du repli)</label>
+      </div>
+      <div class="voile" id="voile"></div>
+      <div id="chat"></div>
+      <div class="ctx" id="ctx" hidden></div>
+    </main>
+    <aside>
+      <h1>Messages JSON-RPC</h1>
+      <pre id="log"></pre>
+    </aside>
+    <script>
+      const log = (dir, msg) => {
+        const el = document.getElementById("log");
+        el.textContent = dir + " " + JSON.stringify(msg).slice(0, 400) + "\n" + el.textContent;
+      };
+      async function api(path, body) {
+        const r = await fetch("/harness/api/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        return r.json();
+      }
+      document.getElementById("send").onclick = async () => {
+        const name = document.getElementById("tool").value;
+        const args = { week: "2026-W51" };
+        const { result, resource } = await api("tool-with-widget", { name, arguments: args });
+        const bubble = document.createElement("div");
+        bubble.className = "bulle";
+        bubble.innerHTML = '<div class="auteur">Agent Exploitation Mirelys</div>';
+        const frame = document.createElement("iframe");
+        frame.sandbox = "allow-scripts";
+        frame.srcdoc = resource.text;
+        bubble.append(frame);
+        document.getElementById("chat").prepend(bubble);
+        host(frame, bubble, args, result);
+      };
+      function host(frame, bubble, args, toolResult) {
+        let mode = "inline";
+        const send = (m) => { log("→", m); frame.contentWindow.postMessage({ jsonrpc: "2.0", ...m }, "*"); };
+        const setMode = (m) => {
+          mode = m;
+          bubble.classList.toggle("plein", m === "fullscreen");
+          document.getElementById("voile").classList.toggle("on", m === "fullscreen");
+        };
+        document.getElementById("voile").onclick = () => { if (mode === "fullscreen") { setMode("inline"); send({ method: "ui/notifications/host-context-changed", params: { displayMode: "inline" } }); } };
+        window.addEventListener("message", async (e) => {
+          if (e.source !== frame.contentWindow) return;
+          const m = e.data; log("←", m);
+          switch (m.method) {
+            case "ui/initialize":
+              send({ id: m.id, result: {
+                protocolVersion: "2026-01-26",
+                hostInfo: { name: "banc-essai-mirelys", version: "1.0.0" },
+                hostCapabilities: { openLinks: {}, updateModelContext: {}, serverTools: {} },
+                hostContext: { theme: "light", displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], locale: "fr-FR", platform: "web" },
+              } });
+              break;
+            case "ui/notifications/initialized":
+              send({ method: "ui/notifications/tool-input", params: { arguments: args } });
+              if (!document.getElementById("noresult").checked) send({ method: "ui/notifications/tool-result", params: toolResult });
+              break;
+            case "ui/notifications/size-changed":
+              if (mode === "inline") frame.style.height = m.params.height + "px";
+              break;
+            case "ui/request-display-mode":
+              setMode(m.params.mode === "fullscreen" ? "fullscreen" : "inline");
+              send({ id: m.id, result: { mode } });
+              break;
+            case "ui/update-model-context": {
+              const c = document.getElementById("ctx");
+              c.hidden = false;
+              c.textContent = "Contexte reçu par l'agent : " + (m.params.content?.[0]?.text ?? "");
+              send({ id: m.id, result: {} });
+              break;
+            }
+            case "tools/call": {
+              await new Promise((r) => setTimeout(r, 250)); // latence réaliste
+              const r = await api("call", m.params);
+              send({ id: m.id, result: r });
+              break;
+            }
+            default:
+              if (m.id !== undefined) send({ id: m.id, error: { code: -32601, message: "Méthode non gérée par le banc d'essai" } });
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

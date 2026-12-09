@@ -1,0 +1,100 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { createServer, OCCUPANCY_URI, REPORT_URI, MCP_APP_MIME_TYPE } from "../src/server.js";
+import { parseWeek } from "../src/logic.js";
+
+async function connect() {
+  const server = createServer();
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client(
+    { name: "test", version: "1.0.0" },
+    { capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [MCP_APP_MIME_TYPE] } } } as never },
+  );
+  await Promise.all([server.connect(a), client.connect(b)]);
+  return client;
+}
+
+const call = async (client: Client, name: string, args: Record<string, unknown>) =>
+  (await client.callTool({ name, arguments: args })) as CallToolResult;
+
+test("parseWeek accepte plusieurs formats", () => {
+  assert.deepEqual(parseWeek(undefined), { ok: true, value: "2026-W51" });
+  assert.deepEqual(parseWeek("S51"), { ok: true, value: "2026-W51" });
+  assert.deepEqual(parseWeek("2026-12-15"), { ok: true, value: "2026-W51" });
+  assert.equal(parseWeek("2026-W10").ok, false);
+});
+
+test("outils déclarés avec visibilité et ressource ui://", async () => {
+  const client = await connect();
+  const { tools } = await client.listTools();
+  const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
+  assert.deepEqual((byName.get_occupancy._meta as any).ui, { resourceUri: OCCUPANCY_URI, visibility: ["model", "app"] });
+  assert.deepEqual((byName.simulate_offer._meta as any).ui.visibility, ["app"]);
+  assert.deepEqual((byName.publish_offer._meta as any).ui.visibility, ["app"]);
+  assert.equal((byName.get_revenue_report._meta as any).ui.resourceUri, REPORT_URI);
+});
+
+test("get_occupancy renvoie content, structuredContent et isError", async () => {
+  const client = await connect();
+  const r = await call(client, "get_occupancy", { week: "2026-W51" });
+  assert.equal(r.isError, false);
+  const s = r.structuredContent as any;
+  assert.deepEqual(
+    s.hotels.map((h: any) => [h.name, h.occupancy]),
+    [["Coast Biarritz", 91], ["Coast Nice", 84], ["Signature La Baule", 62], ["Coast Cassis", 48]],
+  );
+  assert.match((r.content[0] as any).text, /Coast Cassis 48 %/);
+});
+
+test("simulate_offer : Cassis à 15 %", async () => {
+  const client = await connect();
+  const r = await call(client, "simulate_offer", { hotel: "coast-cassis", discountPct: 15 });
+  const s = r.structuredContent as any;
+  assert.equal(r.isError, false);
+  assert.equal(s.projectedOccupancy, 66);
+  assert.equal(s.revenueIndex, 117);
+});
+
+test("arguments invalides : isError sans exception", async () => {
+  const client = await connect();
+  for (const [name, args] of [
+    ["simulate_offer", { hotel: "coast-cassis", discountPct: 50 }],
+    ["simulate_offer", { hotel: "Paris Opéra", discountPct: 10 }],
+    ["publish_offer", { hotel: "coast-cassis", discountPct: 0 }],
+    ["get_occupancy", { week: "2026-W01" }],
+  ] as const) {
+    const r = await call(client, name, args);
+    assert.equal(r.isError, true, name);
+    assert.deepEqual(r.structuredContent, {});
+  }
+});
+
+test("publish_offer renvoie un identifiant", async () => {
+  const client = await connect();
+  const r = await call(client, "publish_offer", { hotel: "coast-cassis", discountPct: 15 });
+  assert.match((r.structuredContent as any).offerId, /^OFF-W51-CASSIS-[0-9A-F]{4}$/);
+});
+
+test("rapport de revenu : 412 k€, −1,8 %", async () => {
+  const client = await connect();
+  const r = await call(client, "get_revenue_report", { week: "2026-W51" });
+  const s = r.structuredContent as any;
+  assert.equal(s.revenue, 412);
+  assert.equal(s.gapPct, -1.8);
+  assert.deepEqual(s.hotels.map((h: any) => h.revenue), [118, 131, 84, 79]);
+});
+
+test("ressources ui:// au bon type MIME, sans origine externe", async () => {
+  const client = await connect();
+  for (const uri of [OCCUPANCY_URI, REPORT_URI]) {
+    const res = await client.readResource({ uri });
+    const c = res.contents[0] as any;
+    assert.equal(c.uri, uri);
+    assert.equal(c.mimeType, MCP_APP_MIME_TYPE);
+    assert.match(c.text, /ui\/initialize/);
+    assert.doesNotMatch(c.text, /(src|href)=["']https?:/);
+  }
+});

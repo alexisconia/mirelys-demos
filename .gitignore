@@ -21,3 +21,6 @@ Thumbs.db
 
 # Claude Code local
 .claude/settings.local.json
+
+# Playwright (captures du banc d essai)
+.playwright-mcp/

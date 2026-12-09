@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.19",
+  "version": "1.0.0",
+  "id": "${BOT_ID}",
+  "developer": {
+    "name": "Mirelys Hotels & Resorts (démo fictive)",
+    "websiteUrl": "https://example.com/mirelys",
+    "privacyUrl": "https://example.com/mirelys/privacy",
+    "termsOfUseUrl": "https://example.com/mirelys/terms"
+  },
+  "name": { "short": "Agent Exploitation Mirelys", "full": "Agent Exploitation Mirelys (démo, données fictives)" },
+  "description": {
+    "short": "Occupation, offres et revenu des hôtels Mirelys.",
+    "full": "Démo fictive : un agent Teams appelle le serveur MCP Mirelys et affiche ses réponses en texte, en carte adaptive ou en widget HTML interactif."
+  },
+  "icons": { "color": "color.png", "outline": "outline.png" },
+  "accentColor": "#182842",
+  "bots": [
+    {
+      "botId": "${BOT_ID}",
+      "scopes": ["personal"],
+      "supportsFiles": false,
+      "isNotificationOnly": false,
+      "commandLists": [
+        {
+          "scopes": ["personal"],
+          "commands": [
+            { "title": "mode texte", "description": "Réponses en texte" },
+            { "title": "mode carte", "description": "Réponses en carte adaptive" },
+            { "title": "mode widget", "description": "Réponses en widget HTML" }
+          ]
+        }
+      ]
+    }
+  ],
+  "permissions": ["identity", "messageTeamMembers"],
+  "validDomains": []
+}

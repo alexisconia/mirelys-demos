@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+name: mirelys-widgets-teams
+metadata:
+  template: mirelys-widgets-teams@1.0.0
+infra:
+  provider: bicep
+  path: infra
+services:
+  mcp:
+    project: ./mcp
+    language: ts
+    host: containerapp
+    docker:
+      path: ./Dockerfile
+      remoteBuild: true
+  agent:
+    project: ./agent
+    language: ts
+    host: containerapp
+    docker:
+      path: ./Dockerfile
+      remoteBuild: true
+hooks:
+  postprovision:
+    posix:
+      shell: sh
+      run: ./teams-app/build-package.sh
+      continueOnError: true

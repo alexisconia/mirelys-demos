@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Occupation Mirelys</title>
+    <style>
+      :root {
+        --nuit: #182842;
+        --or: #c8a968;
+        --ivoire: #f5efe3;
+        --texte: #3d3a35;
+        --pierre: #6b645a;
+        --coast: #3f7c7a;
+        --signature: #9c7a3d;
+        --alerte: #b4472b;
+        --ok: #2f6b3a;
+        --fond: #ffffff;
+        --ligne: #e4dccb;
+        color-scheme: light;
+      }
+      html, body { margin: 0; background: var(--fond); }
+      #widget-root {
+        display: flow-root;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-size: 15px;
+        color: var(--texte);
+        padding: 14px 16px 16px;
+      }
+      body[data-display-mode="fullscreen"] #widget-root { min-height: 100vh; box-sizing: border-box; padding: 24px 32px; }
+      header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .marque { font-family: Georgia, serif; font-style: italic; color: var(--signature); font-size: 14px; letter-spacing: .02em; }
+      h1 { font-family: Georgia, serif; font-weight: normal; color: var(--nuit); font-size: 20px; margin: 2px 0 0; }
+      .sous-titre { color: var(--pierre); font-size: 14px; margin-top: 2px; }
+      button {
+        font: inherit; font-size: 14px; cursor: pointer; border-radius: 6px;
+        border: 1px solid var(--nuit); background: var(--fond); color: var(--nuit);
+        padding: 6px 12px; min-height: 34px;
+      }
+      button:hover:not(:disabled) { background: var(--ivoire); }
+      button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+      button.primaire { background: var(--nuit); color: #fff; }
+      button.primaire:hover:not(:disabled) { background: #22385c; }
+      button.danger { background: var(--alerte); border-color: var(--alerte); color: #fff; }
+      button:disabled { opacity: .55; cursor: default; }
+      .lignes { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+      .ligne { display: grid; grid-template-columns: minmax(120px, 170px) 1fr auto; align-items: center; gap: 10px; }
+      .ligne.choisie .nom { font-weight: 600; color: var(--nuit); }
+      .nom { font-size: 14px; }
+      .nom small { display: block; color: var(--pierre); font-size: 12px; }
+      .piste { position: relative; height: 22px; background: var(--ivoire); border-radius: 4px; overflow: hidden; }
+      .barre { position: absolute; inset: 0 auto 0 0; border-radius: 4px; transition: width .45s ease; }
+      /* Gain projeté par la remise : hachures dorées derrière la barre de départ. */
+      .barre.base { background: repeating-linear-gradient(45deg, #c8a968, #c8a968 5px, #e6d6ae 5px, #e6d6ae 10px); }
+      .barre.Coast { background: var(--coast); }
+      .barre.Signature { background: var(--signature); }
+      .barre.Urban { background: #c56743; }
+      .barre.faible { background: var(--alerte); }
+      .valeur { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 64px; text-align: right; font-size: 15px; }
+      .delta { display: block; font-weight: normal; font-size: 12px; color: var(--pierre); }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+      .kpis { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+      .kpi { background: var(--ivoire); border-radius: 8px; padding: 10px 14px; min-width: 130px; }
+      .kpi .lib { font-size: 13px; color: var(--pierre); }
+      .kpi .val { font-family: Georgia, serif; font-size: 24px; color: var(--nuit); font-variant-numeric: tabular-nums; }
+      .kpi .val.hausse { color: var(--ok); }
+      .simulation { margin-top: 16px; border-top: 1px solid var(--ligne); padding-top: 14px; }
+      .simulation h2 { font-family: Georgia, serif; font-weight: normal; font-size: 18px; color: var(--nuit); margin: 0 0 8px; }
+      .pastilles { display: flex; gap: 8px; flex-wrap: wrap; }
+      .pastilles button { border-radius: 999px; min-width: 64px; }
+      .pastilles button[aria-pressed="true"] { background: var(--or); border-color: var(--or); color: var(--nuit); font-weight: 600; }
+      .hypothese { font-size: 13px; color: var(--pierre); margin-top: 10px; font-style: italic; }
+      .confirmation { margin-top: 14px; border: 2px solid var(--alerte); border-radius: 8px; padding: 12px 14px; background: #fbf1ee; }
+      .confirmation strong { color: var(--alerte); }
+      .succes { margin-top: 14px; border-radius: 8px; padding: 12px 14px; background: #edf5ee; border: 1px solid #b9d6bd; color: var(--ok); }
+      .erreur { color: var(--alerte); font-size: 14px; margin: 10px 0 0; }
+      .erreur:empty { display: none; }
+      .chargement { color: var(--pierre); padding: 18px 0; }
+      .pied { margin-top: 12px; font-size: 12px; color: var(--pierre); }
+      @media (max-width: 480px) {
+        .ligne { grid-template-columns: 1fr auto; }
+        .ligne .piste { grid-column: 1 / -1; grid-row: 2; }
+      }
+    </style>
+  </head>
+  <body data-display-mode="inline">
+    <div id="widget-root" aria-live="polite">
+      <p class="chargement">Chargement de l'occupation…</p>
+    </div>
+
+    <script>
+      "use strict";
+      // ---------- Protocole MCP Apps (2026-01-26) via postMessage ----------
+      const REQUEST_TIMEOUT_MS = 15000;
+      let requestCount = 0;
+      const pending = new Map();
+      let hostCapabilities = {};
+      let hostContext = {};
+      let connected = false;
+
+      function postToHost(message) {
+        window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+      }
+      function readMessage(data) {
+        if (typeof data === "string") { try { return JSON.parse(data); } catch { return undefined; } }
+        return typeof data === "object" && data !== null ? data : undefined;
+      }
+      function sendRequest(method, params) {
+        requestCount += 1;
+        const id = "mirelys-" + requestCount;
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            pending.delete(id);
+            reject(new Error("Délai dépassé (" + method + ")."));
+          }, REQUEST_TIMEOUT_MS);
+          pending.set(id, { resolve, reject, timer, method });
+          postToHost({ id, method, params });
+        });
+      }
+      window.addEventListener("message", (event) => {
+        if (event.source !== window.parent) return;
+        const msg = readMessage(event.data);
+        if (!msg || msg.jsonrpc !== "2.0") return;
+        if (msg.id !== undefined && pending.has(msg.id) && !msg.method) {
+          const p = pending.get(msg.id);
+          pending.delete(msg.id);
+          clearTimeout(p.timer);
+          if (msg.error) p.reject(new Error(p.method + " a échoué (code " + msg.error.code + ")."));
+          else p.resolve(msg.result ?? {});
+          return;
+        }
+        switch (msg.method) {
+          case "ui/notifications/tool-input":
+            toolInput = msg.params?.arguments ?? {};
+            break;
+          case "ui/notifications/tool-result":
+            receiveResult(msg.params);
+            break;
+          case "ui/notifications/host-context-changed":
+            hostContext = { ...hostContext, ...(msg.params ?? {}) };
+            applyDisplayMode(hostContext.displayMode ?? "inline");
+            break;
+          case "ui/resource-teardown":
+            if (msg.id !== undefined) postToHost({ id: msg.id, result: {} });
+            break;
+        }
+      });
+
+      async function connect() {
+        const result = await sendRequest("ui/initialize", {
+          protocolVersion: "2026-01-26",
+          appInfo: { name: "Occupation Mirelys", version: "1.0.0" },
+          clientInfo: { name: "Occupation Mirelys", version: "1.0.0" },
+          appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
+        });
+        hostCapabilities = result.hostCapabilities ?? {};
+        hostContext = result.hostContext ?? {};
+        postToHost({ method: "ui/notifications/initialized", params: {} });
+        connected = true;
+        applyDisplayMode(hostContext.displayMode ?? "inline");
+      }
+
+      async function callTool(name, args) {
+        if (!connected) throw new Error("Widget non connecté à Teams.");
+        const result = await sendRequest("tools/call", { name, arguments: args });
+        const text = result.content?.find((c) => c.type === "text")?.text;
+        if (result.isError) throw new Error(text ?? "L'outil " + name + " a échoué.");
+        return result;
+      }
+
+      // ---------- Hauteur (mode inline uniquement) ----------
+      const root = document.getElementById("widget-root");
+      let lastHeight;
+      function reportHeight() {
+        if (displayMode !== "inline") return;
+        const height = root.getBoundingClientRect().height;
+        if (height === lastHeight && window.innerHeight >= height) return;
+        lastHeight = height;
+        postToHost({ method: "ui/notifications/size-changed", params: { height } });
+      }
+      new ResizeObserver(() => { if (connected) reportHeight(); }).observe(root);
+
+      let displayMode = "inline";
+      function applyDisplayMode(mode) {
+        displayMode = mode === "fullscreen" ? "fullscreen" : "inline";
+        document.body.dataset.displayMode = displayMode;
+        lastHeight = undefined;
+        render();
+        reportHeight();
+      }
+      async function requestDisplayMode(mode) {
+        if (!hostContext.availableDisplayModes?.includes(mode)) return displayMode;
+        try {
+          const result = await sendRequest("ui/request-display-mode", { mode });
+          applyDisplayMode(result.mode ?? mode);
+        } catch {
+          // Le widget reste utilisable en ligne si le plein écran est refusé.
+        }
+        return displayMode;
+      }
+
+      // ---------- État de la démo ----------
+      let toolInput = {};
+      let data = null;          // résultat de get_occupancy (structuredContent)
+      let sim = null;           // résultat de simulate_offer
+      let selectedHotel = null; // id
+      let discount = 0;
+      let step = "view";        // view | confirm | published
+      let published = null;
+      let busy = false;
+      let errorText = "";
+
+      function receiveResult(result) {
+        if (!result) return;
+        if (result.isError) {
+          errorText = result.content?.find((c) => c.type === "text")?.text ?? "Données indisponibles.";
+        } else if (result.structuredContent?.hotels) {
+          data = result.structuredContent;
+          errorText = "";
+        }
+        render();
+      }
+
+      const fr = (n) => String(n).replace(".", ",");
+      const el = (tag, attrs = {}, ...children) => {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (k === "class") node.className = v;
+          else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+          else if (v === true) node.setAttribute(k, "");
+          else if (v !== false && v !== undefined && v !== null) node.setAttribute(k, v);
+        }
+        for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) node.append(c);
+        return node;
+      };
+
+      async function startSimulation(hotelId) {
+        selectedHotel = hotelId;
+        discount = 0;
+        sim = null;
+        step = "view";
+        published = null;
+        errorText = "";
+        render();
+        await requestDisplayMode("fullscreen");
+      }
+
+      async function chooseDiscount(pct) {
+        if (busy) return;
+        discount = pct;
+        busy = true;
+        errorText = "";
+        render();
+        try {
+          const result = await callTool("simulate_offer", { hotel: selectedHotel, discountPct: pct, week: data.week });
+          sim = result.structuredContent;
+        } catch (e) {
+          errorText = e.message;
+        } finally {
+          busy = false;
+          render();
+        }
+      }
+
+      async function confirmPublish() {
+        if (busy) return;
+        busy = true;
+        errorText = "";
+        render();
+        try {
+          const result = await callTool("publish_offer", { hotel: selectedHotel, discountPct: discount, week: data.week });
+          published = result.structuredContent;
+          step = "published";
+          const text = result.content?.find((c) => c.type === "text")?.text ?? "Offre publiée.";
+          if (hostCapabilities.updateModelContext) {
+            sendRequest("ui/update-model-context", {
+              content: [{ type: "text", text: "Camille a publié depuis le widget : " + text + " Occupation projetée " + fr(published.projectedOccupancy) + " %, indice de revenu " + published.revenueIndex + "." }],
+              structuredContent: { offerId: published.offerId, hotel: selectedHotel, discountPct: discount, week: data.week, projectedOccupancy: published.projectedOccupancy, revenueIndex: published.revenueIndex },
+            }).catch(() => {});
+          }
+        } catch (e) {
+          errorText = e.message;
+        } finally {
+          busy = false;
+          render();
+        }
+      }
+
+      function hotelRow(h, view) {
+        const isSelected = h.id === selectedHotel;
+        const base = data.hotels.find((x) => x.id === h.id);
+        const changed = view === sim && isSelected && sim && sim.discountPct > 0;
+        const low = h.occupancy < 55;
+        return el("li", { class: "ligne" + (isSelected ? " choisie" : "") },
+          el("div", { class: "nom" }, h.name, el("small", {}, h.brand)),
+          el("div", { class: "piste", role: "img", "aria-label": h.name + " : " + fr(h.occupancy) + " %" },
+            changed ? el("div", { class: "barre base", style: "width:" + Math.min(100, h.occupancy) + "%" }) : null,
+            el("div", { class: "barre " + (low && !changed ? "faible" : h.brand), style: "width:" + (changed ? base.occupancy : h.occupancy) + "%" }),
+          ),
+          el("div", { class: "valeur" },
+            fr(h.occupancy) + " %",
+            el("span", { class: "delta" },
+              changed ? "+" + fr(Math.round((h.occupancy - base.occupancy) * 10) / 10) + " pt"
+                : h.delta === null ? "" : (h.delta > 0 ? "+" : "") + h.delta + " pt / S-1"),
+          ),
+        );
+      }
+
+      function render() {
+        const children = [];
+        if (!data) {
+          children.push(el("p", { class: "chargement" }, errorText ? "" : "Chargement de l'occupation…"));
+          children.push(el("p", { class: "erreur", role: "alert" }, errorText));
+          root.replaceChildren(...children);
+          return;
+        }
+        const view = sim && selectedHotel ? sim : data;
+        const fullscreen = displayMode === "fullscreen";
+
+        children.push(el("header", {},
+          el("div", {},
+            el("div", { class: "marque" }, "Mirelys Hotels & Resorts"),
+            el("h1", {}, "Occupation, " + data.label),
+            el("div", { class: "sous-titre" }, data.week + " · moyenne " + fr(view.average) + " %"),
+          ),
+          fullscreen
+            ? el("button", { type: "button", onclick: () => requestDisplayMode("inline") }, "Réduire")
+            : (hostContext.availableDisplayModes?.includes("fullscreen")
+                ? el("button", { type: "button", onclick: () => requestDisplayMode("fullscreen") }, "Agrandir")
+                : null),
+        ));
+
+        // Les barres sont rendues dans l'ordre décroissant d'occupation de départ.
+        const ordered = [...data.hotels].sort((a, b) => b.occupancy - a.occupancy).map((h) => view.hotels.find((x) => x.id === h.id));
+        children.push(el("ul", { class: "lignes" }, ordered.map((h) => hotelRow(h, view))));
+
+        if (!selectedHotel) {
+          const weakest = [...data.hotels].sort((a, b) => a.occupancy - b.occupancy)[0];
+          children.push(el("div", { class: "actions" },
+            el("button", { type: "button", class: "primaire", onclick: () => startSimulation(weakest.id) }, "Simuler une offre sur " + weakest.name),
+            ...data.hotels.filter((h) => h.id !== weakest.id && h.occupancy < 70).map((h) =>
+              el("button", { type: "button", onclick: () => startSimulation(h.id) }, "Simuler " + h.name)),
+          ));
+        } else {
+          children.push(simulationPanel());
+        }
+
+        children.push(el("p", { class: "erreur", role: "alert" }, errorText));
+        children.push(el("div", { class: "pied" }, "Données fictives. " + data.assumption));
+        root.replaceChildren(...children);
+      }
+
+      function simulationPanel() {
+        const hotel = data.hotels.find((h) => h.id === selectedHotel);
+        const panel = el("section", { class: "simulation", "aria-label": "Simulation d'offre" });
+        panel.append(el("h2", {}, "Simuler une offre : " + hotel.name));
+
+        if (step === "published" && published) {
+          panel.append(el("div", { class: "succes", role: "status" },
+            el("strong", {}, "Offre publiée. "),
+            "Référence " + published.offerId + " : " + fr(published.discountPct) + " % de remise sur " + hotel.name + ", " + data.label + ". (Simulation : aucune réservation réelle.)"));
+          panel.append(el("div", { class: "actions" },
+            el("button", { type: "button", onclick: () => { selectedHotel = null; sim = null; step = "view"; published = null; render(); requestDisplayMode("inline"); } }, "Terminer")));
+          return panel;
+        }
+
+        panel.append(el("div", { class: "pastilles", role: "group", "aria-label": "Remise" },
+          [0, 10, 15, 20].map((pct) => el("button", {
+            type: "button",
+            "aria-pressed": String(discount === pct && (sim !== null || pct === 0)),
+            disabled: busy || step === "confirm",
+            onclick: () => chooseDiscount(pct),
+          }, pct + " %")),
+        ));
+
+        const projected = sim ? sim.projectedOccupancy : hotel.occupancy;
+        const index = sim ? sim.revenueIndex : 100;
+        panel.append(el("div", { class: "kpis" },
+          el("div", { class: "kpi" }, el("div", { class: "lib" }, "Occupation " + hotel.name), el("div", { class: "val" + (projected > hotel.occupancy ? " hausse" : "") }, fr(projected) + " %")),
+          el("div", { class: "kpi" }, el("div", { class: "lib" }, "Moyenne des 4 hôtels"), el("div", { class: "val" }, fr(sim ? sim.average : data.average) + " %")),
+          el("div", { class: "kpi" }, el("div", { class: "lib" }, "Indice de revenu (base 100)"), el("div", { class: "val" + (index > 100 ? " hausse" : "") }, String(index))),
+        ));
+        panel.append(el("p", { class: "hypothese" }, data.assumption + " Recalcul par le serveur MCP, sans repasser par le modèle."));
+
+        if (step === "confirm") {
+          panel.append(el("div", { class: "confirmation", role: "alertdialog", "aria-label": "Action sensible" },
+            el("p", { style: "margin:0 0 10px" }, el("strong", {}, "Action sensible. "), "Publier une remise de " + discount + " % sur " + hotel.name + " pour la " + data.label + " ?"),
+            el("div", { class: "actions", style: "margin-top:0" },
+              el("button", { type: "button", class: "danger", disabled: busy, onclick: confirmPublish }, busy ? "Publication…" : "Confirmer"),
+              el("button", { type: "button", disabled: busy, onclick: () => { step = "view"; render(); } }, "Annuler")),
+          ));
+        } else {
+          panel.append(el("div", { class: "actions" },
+            el("button", { type: "button", class: "primaire", disabled: busy || !sim || discount === 0, onclick: () => { step = "confirm"; render(); } }, "Publier l'offre"),
+            el("button", { type: "button", disabled: busy, onclick: () => { selectedHotel = null; sim = null; render(); requestDisplayMode("inline"); } }, "Annuler"),
+            busy ? el("span", { class: "sous-titre" }, "Calcul…") : null,
+          ));
+        }
+        return panel;
+      }
+
+      // ---------- Démarrage ----------
+      render();
+      connect().then(
+        () => {
+          reportHeight();
+          // Si l'hôte n'envoie pas le résultat de l'outil, le widget le redemande lui-même.
+          setTimeout(async () => {
+            if (data) return;
+            try {
+              receiveResult(await sendRequest("tools/call", { name: "get_occupancy", arguments: { week: toolInput.week ?? "2026-W51" } }));
+            } catch (e) {
+              errorText = "Impossible de charger l'occupation : " + e.message;
+              render();
+            }
+          }, 1500);
+        },
+        () => {
+          errorText = "Ce widget n'a pas pu se connecter à Teams.";
+          render();
+        },
+      );
+    </script>
+  </body>
+</html>
