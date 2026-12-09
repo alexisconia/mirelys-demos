@@ -34,6 +34,7 @@ test("outils déclarés avec visibilité et ressource ui://", async () => {
   assert.deepEqual((byName.get_occupancy._meta as any).ui, { resourceUri: OCCUPANCY_URI, visibility: ["model", "app"] });
   assert.deepEqual((byName.simulate_offer._meta as any).ui.visibility, ["app"]);
   assert.deepEqual((byName.publish_offer._meta as any).ui.visibility, ["app"]);
+  assert.deepEqual((byName.optimize_offer._meta as any).ui.visibility, ["app"]);
   assert.equal((byName.get_revenue_report._meta as any).ui.resourceUri, REPORT_URI);
 });
 
@@ -97,4 +98,23 @@ test("ressources ui:// au bon type MIME, sans origine externe", async () => {
     assert.match(c.text, /ui\/initialize/);
     assert.doesNotMatch(c.text, /(src|href)=["']https?:/);
   }
+});
+
+test("optimize_offer : l'optimum de Cassis est 15 %", async () => {
+  const client = await connect();
+  const r = await call(client, "optimize_offer", { hotel: "coast-cassis", week: "2026-W51" });
+  const s = r.structuredContent as any;
+  assert.equal(r.isError, false);
+  assert.equal(s.curve.length, 31);
+  assert.equal(s.best.discountPct, 15);
+  assert.equal(s.best.revenueIndex, 117);
+  assert.equal(s.best.revenueDeltaK, 13.4);
+});
+
+test("publish_offer renvoie la bannière en 5 langues", async () => {
+  const client = await connect();
+  const r = await call(client, "publish_offer", { hotel: "coast-cassis", discountPct: 15 });
+  const m = (r.structuredContent as any).marketing;
+  assert.deepEqual(m.map((x: any) => x.lang), ["fr", "en", "es", "it", "de"]);
+  assert.match(m[0].headline, /Cassis vous attend : -15 %/);
 });

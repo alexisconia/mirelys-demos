@@ -78,7 +78,7 @@
               send({ id: m.id, result: {
                 protocolVersion: "2026-01-26",
                 hostInfo: { name: "banc-essai-mirelys", version: "1.0.0" },
-                hostCapabilities: { openLinks: {}, updateModelContext: {}, serverTools: {} },
+                hostCapabilities: { openLinks: {}, updateModelContext: {}, message: {}, serverTools: {} },
                 hostContext: { theme: "light", displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], locale: "fr-FR", platform: "web" },
               } });
               break;
@@ -97,6 +97,13 @@
               const c = document.getElementById("ctx");
               c.hidden = false;
               c.textContent = "Contexte reçu par l'agent : " + (m.params.content?.[0]?.text ?? "");
+              send({ id: m.id, result: {} });
+              break;
+            }
+            case "ui/message": {
+              const c = document.getElementById("ctx");
+              c.hidden = false;
+              c.textContent = "Message publié dans la conversation au nom de l'utilisateur : " + (m.params.content?.[0]?.text ?? "");
               send({ id: m.id, result: {} });
               break;
             }

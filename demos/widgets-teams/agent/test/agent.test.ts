@@ -28,6 +28,7 @@ test("routage des messages de la démo", () => {
   assert.deepEqual(parseIntent("Comment est l'occupation la semaine du 15 décembre ?"), { kind: "occupancy", week: "2026-12-15" });
   assert.deepEqual(parseIntent("Fais-moi le rapport de revenu de la semaine 51"), { kind: "report", week: "2026-W51" });
   assert.equal(parseIntent("<at>Mirelys</at> bonjour").kind, "hello");
+  assert.deepEqual(parseIntent("Rédige l'annonce de l'offre OFF-W51-CASSIS-B9BC (Coast Cassis, -15 %, semaine du 14 décembre) pour les équipes de l'hôtel."), { kind: "announce", offerId: "OFF-W51-CASSIS-B9BC" });
 });
 
 test("carte adaptive : boutons de remise sur l'hôtel le plus faible", () => {

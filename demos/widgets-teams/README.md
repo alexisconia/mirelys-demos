@@ -71,9 +71,14 @@ Tests : `npm test` dans `mcp/` et dans `agent/` (le test de l'agent démarre le 
 
 1. `mode texte` puis « Comment est l'occupation la semaine du 15 décembre ? »
 2. `mode carte`, même question : tableau + boutons 10 / 15 / 20 % (Action.Execute, carte mise à jour).
-3. `mode widget`, même question : barres, « Simuler une offre sur Coast Cassis » (plein écran), 15 %, « Publier l'offre », « Confirmer ». Dire à voix haute l'hypothèse fictive (+1,2 point par point de remise).
-4. « Qu'en penses-tu ? » : l'agent reprend le contexte envoyé par le widget (`ui/update-model-context`).
-5. Bonus : « Fais-moi le rapport de revenu de la semaine 51 ».
+3. `mode widget`, même question : carte de France (Cassis pulse en rouge) + barres + badge « ⚡ appels MCP · 0 token de modèle ».
+4. Toucher Cassis (carte ou ligne) : plein écran, la courbe revenu/remise se dessine, étoile sur l'optimum (un seul appel `optimize_offer`).
+5. Faire glisser le curseur : barres, pastille de la carte, indicateurs et gain en k€ bougent en direct, sans réseau. Puis « ★ Aller à l'optimum » : le curseur glisse jusqu'à 15 % (+13,4 k€, indice 117). Dire à voix haute l'hypothèse fictive.
+6. « Publier l'offre » → « Action sensible » → « Confirmer » : l'affiche de l'offre défile en FR / EN / ES / IT / DE.
+7. « 📣 Annoncer aux équipes » : le widget poste un message dans la conversation (`ui/message`) et l'agent répond avec le brouillon d'annonce.
+8. Bonus : « Fais-moi le rapport de revenu de la semaine 51 ».
+
+Version de repli sans ces ajouts : tag `v1-stable` (`git checkout v1-stable && azd deploy`).
 
 ## Choix et écarts à la spec
 

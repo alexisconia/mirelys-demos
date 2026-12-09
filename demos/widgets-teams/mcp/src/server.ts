@@ -9,6 +9,7 @@ import {
   getOccupancy,
   getRevenueReport,
   occupancyText,
+  optimizeOffer,
   parseDiscount,
   parseWeek,
   publishOffer,
@@ -90,8 +91,30 @@ export function createServer(): McpServer {
       if (!d.ok) return fail(d.error);
       const sim = simulateOffer(w.value, h.value.id, d.value);
       return ok(
-        `${h.value.name} avec ${fmt(d.value)} % de remise : occupation projetée ${fmt(sim.projectedOccupancy)} % (au lieu de ${sim.baseOccupancy} %), indice de revenu ${sim.revenueIndex}.`,
+        `${h.value.name} avec ${fmt(d.value)} % de remise : occupation projetée ${fmt(sim.projectedOccupancy)} % (au lieu de ${sim.baseOccupancy} %), indice de revenu ${sim.revenueIndex}` +
+          (sim.revenueDeltaK === null ? "." : `, ${sim.revenueDeltaK >= 0 ? "+" : ""}${fmt(sim.revenueDeltaK)} k€ sur la semaine.`),
         { ...sim },
+      );
+    }),
+  );
+
+  server.registerTool(
+    "optimize_offer",
+    {
+      title: "Optimiser une offre",
+      description: "Calcule en un appel la courbe complète (remise de 0 à 30 %) d'un hôtel et la remise qui maximise l'indice de revenu. Aucun effet. Réservé au widget.",
+      inputSchema: { hotel: hotelArg, week: weekArg },
+      _meta: { ui: { visibility: ["app"] } },
+    },
+    safe(({ hotel, week }: { hotel: string; week?: string | number }) => {
+      const w = parseWeek(week);
+      if (!w.ok) return fail(w.error);
+      const h = findHotel(hotel);
+      if (!h.ok) return fail(h.error);
+      const o = optimizeOffer(w.value, h.value.id);
+      return ok(
+        `${h.value.name} : remise optimale ${fmt(o.best.discountPct)} %, occupation projetée ${fmt(o.best.projectedOccupancy)} %, indice de revenu ${o.best.revenueIndex}.`,
+        { ...o },
       );
     }),
   );

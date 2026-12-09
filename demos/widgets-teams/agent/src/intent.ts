@@ -8,6 +8,7 @@ export type Intent =
   | { kind: "occupancy"; week?: string }
   | { kind: "report"; week?: string }
   | { kind: "followup" }
+  | { kind: "announce"; offerId?: string }
   | { kind: "hello" }
   | { kind: "help" };
 
@@ -36,6 +37,7 @@ export function parseIntent(raw: string): Intent {
   }
   if (/rapport|revenu|chiffre d'affaires|\bca\b/.test(text)) return { kind: "report", week: extractWeek(text) };
   if (/occupation|occup|remplissage|taux|tof/.test(text)) return { kind: "occupancy", week: extractWeek(text) };
+  if (/annonce|r[ée]dige/.test(text)) return { kind: "announce", offerId: /\boff-[a-z0-9-]+/i.exec(raw)?.[0]?.toUpperCase() };
   if (/offre|publi|qu'en penses|et maintenant|résumé|resume/.test(text)) return { kind: "followup" };
   if (/^(bonjour|salut|hello|hi|coucou)\b/.test(text)) return { kind: "hello" };
   return { kind: "help" };

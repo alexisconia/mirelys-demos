@@ -58,6 +58,34 @@ app.on("message", async ({ activity, send }) => {
           : "Aucune offre publiée dans cette conversation pour l'instant. Demandez l'occupation, puis simulez une offre.");
         return;
       }
+      case "announce": {
+        // Déclenché par le bouton « Annoncer aux équipes » du widget (ui/message).
+        const ctx = widgetContexts.get(conversationId);
+        const ref = intent.offerId ?? /OFF-[A-Z0-9-]+/.exec(ctx ?? "")?.[0] ?? "l'offre";
+        const raw = activity.text ?? "";
+        const hotel = /\(([^,]+),/.exec(raw)?.[1] ?? "Coast Cassis";
+        const pct = /-(\d+(?:[.,]\d+)?) ?%/.exec(raw)?.[1] ?? "15";
+        await send({
+          type: "message",
+          textFormat: "markdown",
+          text: [
+            `Voici une proposition d'annonce pour les équipes de **${hotel}** :`,
+            "",
+            `> **Objet : offre ${ref}, -${pct} % la semaine du 14 décembre**`,
+            ">",
+            "> Bonjour à toutes et à tous,",
+            ">",
+            `> Pour soutenir le remplissage de la semaine du 14 décembre, une remise de ${pct} % est ouverte dès aujourd'hui sur ${hotel} (référence ${ref}).`,
+            "> L'offre est diffusée en français, anglais, espagnol, italien et allemand sur nos canaux. Merci de la proposer à l'accueil et au téléphone, et de signaler au service revenu toute question des clients.",
+            ">",
+            "> Belle semaine,",
+            "> Camille, direction des opérations",
+            "",
+            "_Données fictives (démo)._",
+          ].join("\n"),
+        } as never);
+        return;
+      }
       case "occupancy":
       case "report": {
         await send({ type: "typing" });

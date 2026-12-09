@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { ELASTICITY, HOTELS, MAX_DISCOUNT, OCCUPANCY, REVENUE } from "./data.js";
+import { ELASTICITY, ELASTICITY_AFTER, ELASTICITY_THRESHOLD, HOTELS, MAX_DISCOUNT, OCCUPANCY, REVENUE } from "./data.js";
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -59,6 +59,9 @@ export interface HotelOccupancy {
   id: string;
   name: string;
   brand: string;
+  city: string;
+  lat: number;
+  lon: number;
   occupancy: number;
   previous: number | null;
   delta: number | null;
@@ -91,6 +94,9 @@ export function getOccupancy(week: string): OccupancyData {
       id: h.id,
       name: h.name,
       brand: h.brand,
+      city: h.city,
+      lat: h.lat,
+      lon: h.lon,
       occupancy,
       previous,
       delta: previous === null ? null : occupancy - previous,
@@ -101,7 +107,7 @@ export function getOccupancy(week: string): OccupancyData {
     label: weekLabel(week),
     hotels,
     average: round1(hotels.reduce((s, h) => s + h.occupancy, 0) / hotels.length),
-    assumption: `Hypothèse fictive : +${String(ELASTICITY).replace(".", ",")} point d'occupation par point de remise.`,
+    assumption: `Hypothèse fictive : +${fmt(ELASTICITY)} point d'occupation par point de remise jusqu'à ${ELASTICITY_THRESHOLD} %, +${fmt(ELASTICITY_AFTER)} au-delà.`,
   };
 }
 
@@ -119,15 +125,23 @@ export interface SimulationData extends OccupancyData {
   baseOccupancy: number;
   projectedOccupancy: number;
   revenueIndex: number;
+  /** Gain (ou perte) de revenu projeté sur la semaine, en k€, si le revenu de la semaine est connu. */
+  revenueDeltaK: number | null;
+}
+
+/** Points d'occupation gagnés pour une remise donnée (effet décroissant au-delà du seuil). */
+export function occupancyGain(discountPct: number): number {
+  return ELASTICITY * Math.min(discountPct, ELASTICITY_THRESHOLD) + ELASTICITY_AFTER * Math.max(0, discountPct - ELASTICITY_THRESHOLD);
 }
 
 /** Simule une offre : l'occupation de l'hôtel monte, le prix baisse. Indice de revenu base 100. */
 export function simulateOffer(week: string, hotelId: string, discountPct: number): SimulationData {
   const base = getOccupancy(week);
   const target = base.hotels.find((h) => h.id === hotelId)!;
-  const projected = Math.min(100, round1(target.occupancy + ELASTICITY * discountPct));
+  const projected = Math.min(100, round1(target.occupancy + occupancyGain(discountPct)));
   const revenueIndex = Math.round((projected * (1 - discountPct / 100) * 100) / target.occupancy);
   const hotels = base.hotels.map((h) => (h.id === hotelId ? { ...h, occupancy: projected } : h));
+  const weekRevenue = REVENUE[week]?.[hotelId]?.revenue;
   return {
     ...base,
     hotels,
@@ -137,13 +151,53 @@ export function simulateOffer(week: string, hotelId: string, discountPct: number
     baseOccupancy: target.occupancy,
     projectedOccupancy: projected,
     revenueIndex,
+    revenueDeltaK: weekRevenue === undefined ? null : round1((weekRevenue * (revenueIndex - 100)) / 100),
   };
+}
+
+export interface CurvePoint {
+  discountPct: number;
+  projectedOccupancy: number;
+  revenueIndex: number;
+  /** Indice non arrondi (une décimale), pour tracer une courbe lisse. */
+  revenueIndexExact: number;
+  average: number;
+  revenueDeltaK: number | null;
+}
+
+/** Courbe complète 0..30 % en un seul appel, et la remise qui maximise l'indice de revenu. */
+export function optimizeOffer(week: string, hotelId: string) {
+  const curve: CurvePoint[] = [];
+  for (let d = 0; d <= MAX_DISCOUNT; d++) {
+    const s = simulateOffer(week, hotelId, d);
+    const exact = round1((s.projectedOccupancy * (1 - d / 100) * 100) / s.baseOccupancy);
+    curve.push({ discountPct: d, projectedOccupancy: s.projectedOccupancy, revenueIndex: s.revenueIndex, revenueIndexExact: exact, average: s.average, revenueDeltaK: s.revenueDeltaK });
+  }
+  const best = curve.reduce((a, b) => (b.revenueIndexExact > a.revenueIndexExact ? b : a));
+  const base = getOccupancy(week);
+  return { week, label: base.label, hotelId, baseOccupancy: curve[0].projectedOccupancy, baseAverage: base.average, curve, best, assumption: base.assumption };
+}
+
+const LANG_LABELS = { fr: "Français", en: "English", es: "Español", it: "Italiano", de: "Deutsch" } as const;
+
+/** Textes promotionnels de l'offre dans les langues des clients (gabarits, pas de modèle). */
+export function offerMarketing(city: string, discountPct: number, label: string) {
+  const d = fmt(discountPct);
+  const copy = {
+    fr: { headline: `${city} vous attend : -${d} %`, body: `Échappée méditerranéenne au Coast ${city}, ${label}. Calanques, lumière d'hiver et ${d} % de remise sur votre séjour.`, cta: "Réserver" },
+    en: { headline: `${city} is calling: ${d}% off`, body: `A Mediterranean winter escape at Coast ${city}, this December. Calanques, winter light and ${d}% off your stay.`, cta: "Book now" },
+    es: { headline: `${city} te espera: -${d} %`, body: `Escapada mediterránea en el Coast ${city}, este diciembre. Calas, luz de invierno y un ${d} % de descuento.`, cta: "Reservar" },
+    it: { headline: `${city} ti aspetta: -${d}%`, body: `Fuga mediterranea al Coast ${city}, questo dicembre. Calanchi, luce d'inverno e il ${d}% di sconto sul soggiorno.`, cta: "Prenota" },
+    de: { headline: `${city} ruft: ${d} % Rabatt`, body: `Mediterrane Winterauszeit im Coast ${city}, im Dezember. Calanques, Winterlicht und ${d} % Rabatt auf Ihren Aufenthalt.`, cta: "Jetzt buchen" },
+  };
+  return (Object.keys(copy) as (keyof typeof copy)[]).map((lang) => ({ lang, label: LANG_LABELS[lang], ...copy[lang] }));
 }
 
 export function publishOffer(week: string, hotelId: string, discountPct: number) {
   const sim = simulateOffer(week, hotelId, discountPct);
+  const hotel = HOTELS.find((h) => h.id === hotelId)!;
   const offerId = `OFF-${week.slice(-3)}-${hotelId.split("-").pop()!.toUpperCase()}-${randomBytes(2).toString("hex").toUpperCase()}`;
-  return { ...sim, offerId, publishedAt: new Date().toISOString(), status: "publiée (simulation)" };
+  return { ...sim, offerId, publishedAt: new Date().toISOString(), status: "publiée (simulation)", marketing: offerMarketing(hotel.city, discountPct, sim.label) };
 }
 
 export function getRevenueReport(week: string): Result<RevenueReport> {

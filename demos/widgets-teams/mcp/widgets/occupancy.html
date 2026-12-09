@@ -8,6 +8,7 @@
       :root {
         --nuit: #182842;
         --or: #c8a968;
+        --or-clair: #e6d6ae;
         --ivoire: #f5efe3;
         --texte: #3d3a35;
         --pierre: #6b645a;
@@ -27,59 +28,126 @@
         color: var(--texte);
         padding: 14px 16px 16px;
       }
-      body[data-display-mode="fullscreen"] #widget-root { min-height: 100vh; box-sizing: border-box; padding: 24px 32px; }
+      body[data-display-mode="fullscreen"] #widget-root { min-height: 100vh; box-sizing: border-box; padding: 22px 30px; }
       header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
       .marque { font-family: Georgia, serif; font-style: italic; color: var(--signature); font-size: 14px; letter-spacing: .02em; }
       h1 { font-family: Georgia, serif; font-weight: normal; color: var(--nuit); font-size: 20px; margin: 2px 0 0; }
+      h2 { font-family: Georgia, serif; font-weight: normal; font-size: 18px; color: var(--nuit); margin: 0 0 8px; }
       .sous-titre { color: var(--pierre); font-size: 14px; margin-top: 2px; }
+      .outils { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+      .badge {
+        font-size: 12px; color: var(--nuit); background: var(--ivoire); border: 1px solid var(--or-clair);
+        border-radius: 999px; padding: 4px 10px; font-variant-numeric: tabular-nums; text-align: center;
+      }
+      .badge.flash { animation: flash .6s ease; }
+      @keyframes flash { 0% { background: var(--or); } 100% { background: var(--ivoire); } }
       button {
         font: inherit; font-size: 14px; cursor: pointer; border-radius: 6px;
         border: 1px solid var(--nuit); background: var(--fond); color: var(--nuit);
         padding: 6px 12px; min-height: 34px;
       }
       button:hover:not(:disabled) { background: var(--ivoire); }
-      button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+      button:focus-visible, input:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
       button.primaire { background: var(--nuit); color: #fff; }
       button.primaire:hover:not(:disabled) { background: #22385c; }
+      button.dore { background: var(--or); border-color: var(--or); color: var(--nuit); font-weight: 600; }
+      button.dore:hover:not(:disabled) { background: #d6bb80; }
       button.danger { background: var(--alerte); border-color: var(--alerte); color: #fff; }
       button:disabled { opacity: .55; cursor: default; }
-      .lignes { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-      .ligne { display: grid; grid-template-columns: minmax(120px, 170px) 1fr auto; align-items: center; gap: 10px; }
+
+      .grille { display: grid; grid-template-columns: 170px 1fr; gap: 16px; margin-top: 12px; align-items: center; }
+      body[data-display-mode="fullscreen"] .grille.avec-sim { grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.1fr); align-items: start; }
+      body[data-display-mode="fullscreen"] .grille.avec-sim .gauche { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: center; }
+      .grille.avec-sim:not(.plein) { grid-template-columns: 1fr; }
+      /* Carte + barres côte à côte, quel que soit le mode. */
+      .gauche { display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: center; }
+
+      /* Carte */
+      .carte svg { width: 100%; height: auto; display: block; }
+      .carte .pays { fill: var(--ivoire); stroke: #d8cdb6; stroke-width: .8; }
+      .carte .mer { fill: none; stroke: #dfe9e8; stroke-width: 6; stroke-linejoin: round; opacity: .6; }
+      .pin { cursor: pointer; }
+      .pin circle.point { transition: fill .4s ease, r .4s ease; stroke: #fff; stroke-width: 1.2; }
+      .pin text { font-size: 7px; fill: var(--nuit); font-family: "Segoe UI", system-ui, sans-serif; pointer-events: none; }
+      .pin circle.onde { fill: none; stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: onde 1.8s ease-out infinite; }
+      @keyframes onde { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+      .pin:hover circle.point, .pin:focus circle.point { r: 5.5; }
+      .pin:focus { outline: none; }
+
+      /* Barres */
+      .lignes { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+      .ligne { display: grid; grid-template-columns: minmax(110px, 150px) 1fr auto; align-items: center; gap: 10px; cursor: pointer; }
       .ligne.choisie .nom { font-weight: 600; color: var(--nuit); }
       .nom { font-size: 14px; }
       .nom small { display: block; color: var(--pierre); font-size: 12px; }
       .piste { position: relative; height: 22px; background: var(--ivoire); border-radius: 4px; overflow: hidden; }
-      .barre { position: absolute; inset: 0 auto 0 0; border-radius: 4px; transition: width .45s ease; }
-      /* Gain projeté par la remise : hachures dorées derrière la barre de départ. */
-      .barre.base { background: repeating-linear-gradient(45deg, #c8a968, #c8a968 5px, #e6d6ae 5px, #e6d6ae 10px); }
-      .barre.Coast { background: var(--coast); }
-      .barre.Signature { background: var(--signature); }
-      .barre.Urban { background: #c56743; }
-      .barre.faible { background: var(--alerte); }
+      .barre { position: absolute; inset: 0 auto 0 0; border-radius: 4px; width: 0; transition: width .5s cubic-bezier(.2,.8,.2,1), background-color .4s ease; }
+      .barre.gain { background: repeating-linear-gradient(45deg, var(--or), var(--or) 5px, var(--or-clair) 5px, var(--or-clair) 10px); }
       .valeur { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 64px; text-align: right; font-size: 15px; }
       .delta { display: block; font-weight: normal; font-size: 12px; color: var(--pierre); }
+      .delta.hausse { color: var(--ok); font-weight: 600; }
+
       .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
-      .kpis { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-      .kpi { background: var(--ivoire); border-radius: 8px; padding: 10px 14px; min-width: 130px; }
+
+      /* Simulateur */
+      .simulation { border-left: 3px solid var(--or); padding-left: 16px; }
+      .grille.avec-sim:not(.plein) .simulation { border-left: 0; padding-left: 0; border-top: 1px solid var(--ligne); padding-top: 14px; }
+      .courbe { max-width: 520px; }
+      .courbe svg { width: 100%; height: auto; display: block; overflow: visible; }
+      .courbe .axe { stroke: var(--ligne); stroke-width: 1; }
+      .courbe .base { stroke: var(--pierre); stroke-width: 1; stroke-dasharray: 3 3; }
+      .courbe .trace { fill: none; stroke: var(--nuit); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+      .courbe .aire { fill: url(#degrade); opacity: .55; }
+      .courbe .lib { font-size: 9px; fill: var(--pierre); font-family: "Segoe UI", system-ui, sans-serif; }
+      .courbe .etoile { fill: var(--or); stroke: var(--nuit); stroke-width: .8; opacity: 0; transition: opacity .4s ease .9s; }
+      .courbe .etoile.visible { opacity: 1; }
+      .courbe .lib-opt { font-size: 10px; font-weight: 600; fill: var(--nuit); opacity: 0; transition: opacity .4s ease 1.1s; font-family: "Segoe UI", system-ui, sans-serif; }
+      .courbe .lib-opt.visible { opacity: 1; }
+      .courbe .curseur { stroke: var(--or); stroke-width: 1.5; transition: x1 .15s, x2 .15s; }
+      .courbe .point-curseur { fill: var(--or); stroke: var(--nuit); stroke-width: 1.2; }
+      .reglage { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+      .reglage input[type=range] { flex: 1; accent-color: var(--or); height: 28px; }
+      .reglage .remise { font-family: Georgia, serif; font-size: 28px; color: var(--nuit); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; }
+      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin-top: 12px; }
+      .kpi { background: var(--ivoire); border-radius: 8px; padding: 10px 12px; }
       .kpi .lib { font-size: 13px; color: var(--pierre); }
-      .kpi .val { font-family: Georgia, serif; font-size: 24px; color: var(--nuit); font-variant-numeric: tabular-nums; }
+      .kpi .val { font-family: Georgia, serif; font-size: 24px; color: var(--nuit); font-variant-numeric: tabular-nums; transition: color .3s; }
       .kpi .val.hausse { color: var(--ok); }
-      .simulation { margin-top: 16px; border-top: 1px solid var(--ligne); padding-top: 14px; }
-      .simulation h2 { font-family: Georgia, serif; font-weight: normal; font-size: 18px; color: var(--nuit); margin: 0 0 8px; }
-      .pastilles { display: flex; gap: 8px; flex-wrap: wrap; }
-      .pastilles button { border-radius: 999px; min-width: 64px; }
-      .pastilles button[aria-pressed="true"] { background: var(--or); border-color: var(--or); color: var(--nuit); font-weight: 600; }
+      .kpi .val.baisse { color: var(--alerte); }
       .hypothese { font-size: 13px; color: var(--pierre); margin-top: 10px; font-style: italic; }
       .confirmation { margin-top: 14px; border: 2px solid var(--alerte); border-radius: 8px; padding: 12px 14px; background: #fbf1ee; }
       .confirmation strong { color: var(--alerte); }
-      .succes { margin-top: 14px; border-radius: 8px; padding: 12px 14px; background: #edf5ee; border: 1px solid #b9d6bd; color: var(--ok); }
+      .succes { border-radius: 8px; padding: 10px 14px; background: #edf5ee; border: 1px solid #b9d6bd; color: var(--ok); }
+
+      /* Affiche multilingue */
+      .affiche {
+        position: relative; margin-top: 14px; border-radius: 12px; overflow: hidden; color: #fff; min-height: 190px;
+        background: linear-gradient(160deg, #1f4f58 0%, #3f7c7a 55%, #7fb3ae 100%);
+        box-shadow: 0 6px 20px rgba(24,40,66,.25);
+      }
+      .affiche svg.decor { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .affiche .contenu { position: relative; padding: 18px 20px 16px; max-width: 78%; transition: opacity .35s ease, transform .35s ease; }
+      .affiche .contenu.sortie { opacity: 0; transform: translateY(8px); }
+      .affiche .marque-aff { font-family: Georgia, serif; font-style: italic; color: var(--or-clair); font-size: 14px; }
+      .affiche .titre { font-family: Georgia, serif; font-size: 28px; line-height: 1.15; margin: 6px 0 8px; }
+      .affiche .texte { font-size: 14px; line-height: 1.4; opacity: .95; }
+      .affiche .cta { display: inline-block; margin-top: 12px; background: var(--or); color: var(--nuit); font-weight: 600; border-radius: 999px; padding: 6px 16px; font-size: 14px; }
+      .langues { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+      .langues button { border-radius: 999px; min-height: 30px; padding: 3px 12px; font-size: 13px; }
+      .langues button[aria-pressed="true"] { background: var(--nuit); color: #fff; }
+
       .erreur { color: var(--alerte); font-size: 14px; margin: 10px 0 0; }
       .erreur:empty { display: none; }
       .chargement { color: var(--pierre); padding: 18px 0; }
       .pied { margin-top: 12px; font-size: 12px; color: var(--pierre); }
-      @media (max-width: 480px) {
+      @media (max-width: 520px) {
+        .grille, .gauche { grid-template-columns: 1fr; }
+        .carte { max-width: 220px; margin: 0 auto; }
         .ligne { grid-template-columns: 1fr auto; }
         .ligne .piste { grid-column: 1 / -1; grid-row: 2; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
       }
     </style>
   </head>
@@ -90,7 +158,7 @@
 
     <script>
       "use strict";
-      // ---------- Protocole MCP Apps (2026-01-26) via postMessage ----------
+      // ================= Protocole MCP Apps (2026-01-26) via postMessage =================
       const REQUEST_TIMEOUT_MS = 15000;
       let requestCount = 0;
       const pending = new Map();
@@ -149,8 +217,8 @@
       async function connect() {
         const result = await sendRequest("ui/initialize", {
           protocolVersion: "2026-01-26",
-          appInfo: { name: "Occupation Mirelys", version: "1.0.0" },
-          clientInfo: { name: "Occupation Mirelys", version: "1.0.0" },
+          appInfo: { name: "Occupation Mirelys", version: "2.0.0" },
+          clientInfo: { name: "Occupation Mirelys", version: "2.0.0" },
           appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
         });
         hostCapabilities = result.hostCapabilities ?? {};
@@ -160,32 +228,41 @@
         applyDisplayMode(hostContext.displayMode ?? "inline");
       }
 
+      // Compteur d'appels : rend visible que le widget parle au serveur MCP sans le modèle.
+      let mcpCalls = 0;
+      let lastLatency = null;
       async function callTool(name, args) {
-        if (!connected) throw new Error("Widget non connecté à Teams.");
+        if (!connected) throw new Error("Widget non connecté à l'hôte.");
+        const started = performance.now();
         const result = await sendRequest("tools/call", { name, arguments: args });
+        mcpCalls += 1;
+        lastLatency = Math.round(performance.now() - started);
+        updateBadge(true);
         const text = result.content?.find((c) => c.type === "text")?.text;
         if (result.isError) throw new Error(text ?? "L'outil " + name + " a échoué.");
         return result;
       }
 
-      // ---------- Hauteur (mode inline uniquement) ----------
+      // ================= Hauteur (mode inline uniquement) =================
       const root = document.getElementById("widget-root");
       let lastHeight;
       function reportHeight() {
-        if (displayMode !== "inline") return;
+        if (displayMode !== "inline" || !connected) return;
         const height = root.getBoundingClientRect().height;
         if (height === lastHeight && window.innerHeight >= height) return;
         lastHeight = height;
         postToHost({ method: "ui/notifications/size-changed", params: { height } });
       }
-      new ResizeObserver(() => { if (connected) reportHeight(); }).observe(root);
+      new ResizeObserver(reportHeight).observe(root);
 
       let displayMode = "inline";
       function applyDisplayMode(mode) {
-        displayMode = mode === "fullscreen" ? "fullscreen" : "inline";
+        const next = mode === "fullscreen" ? "fullscreen" : "inline";
+        const changed = next !== displayMode;
+        displayMode = next;
         document.body.dataset.displayMode = displayMode;
         lastHeight = undefined;
-        render();
+        if (changed) render();
         reportHeight();
       }
       async function requestDisplayMode(mode) {
@@ -200,17 +277,22 @@
         }
         return displayMode;
       }
+      const canFullscreen = () => !Array.isArray(hostContext.availableDisplayModes) || hostContext.availableDisplayModes.includes("fullscreen");
 
-      // ---------- État de la démo ----------
+      // ================= État =================
       let toolInput = {};
-      let data = null;          // résultat de get_occupancy (structuredContent)
-      let sim = null;           // résultat de simulate_offer
-      let selectedHotel = null; // id
+      let data = null;           // get_occupancy.structuredContent
+      let selectedHotel = null;  // id
+      let opt = null;            // optimize_offer.structuredContent
       let discount = 0;
-      let step = "view";        // view | confirm | published
+      let step = "view";         // view | confirm | published
       let published = null;
       let busy = false;
       let errorText = "";
+      let firstPaint = true;
+      let posterTimer = null;
+      let posterLang = 0;
+      const refs = {};
 
       function receiveResult(result) {
         if (!result) return;
@@ -223,45 +305,254 @@
         render();
       }
 
-      const fr = (n) => String(n).replace(".", ",");
+      // ================= Utilitaires =================
+      const fr = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace(".", ",");
+      const svgNS = "http://www.w3.org/2000/svg";
       const el = (tag, attrs = {}, ...children) => {
         const node = document.createElement(tag);
+        setAttrs(node, attrs);
+        for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) node.append(c);
+        return node;
+      };
+      const sv = (tag, attrs = {}, ...children) => {
+        const node = document.createElementNS(svgNS, tag);
+        setAttrs(node, attrs);
+        for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) node.append(c);
+        return node;
+      };
+      function setAttrs(node, attrs) {
         for (const [k, v] of Object.entries(attrs)) {
-          if (k === "class") node.className = v;
+          if (k === "class") node.setAttribute("class", v);
           else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
           else if (v === true) node.setAttribute(k, "");
           else if (v !== false && v !== undefined && v !== null) node.setAttribute(k, v);
         }
-        for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) node.append(c);
-        return node;
-      };
+      }
+      const occColor = (o) => (o < 55 ? "var(--alerte)" : o < 75 ? "var(--or)" : "var(--coast)");
+      const barColor = (h) => (h.occupancy < 55 ? "var(--alerte)" : h.brand === "Signature" ? "var(--signature)" : "var(--coast)");
 
+      /** Anime un nombre affiché, de sa valeur courante vers `to`. */
+      function animateNumber(node, to, { decimals = 1, suffix = "", signed = false, duration = 450 } = {}) {
+        if (!node) return;
+        const from = Number(node.dataset.value ?? to);
+        node.dataset.value = String(to);
+        const start = performance.now();
+        const fmt = (v) => (signed && v > 0 ? "+" : "") + fr(v, decimals) + suffix;
+        if (from === to) { node.textContent = fmt(to); return; }
+        const tick = (now) => {
+          const t = Math.min(1, (now - start) / duration);
+          const e = 1 - Math.pow(1 - t, 3);
+          node.textContent = fmt(from + (to - from) * e);
+          if (t < 1 && node.dataset.value === String(to)) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+
+      function updateBadge(flash) {
+        if (!refs.badge) return;
+        refs.badge.textContent = "⚡ " + mcpCalls + " appel" + (mcpCalls > 1 ? "s" : "") + " MCP depuis le widget · 0 token de modèle" + (lastLatency !== null ? " · " + lastLatency + " ms" : "");
+        if (flash) { refs.badge.classList.remove("flash"); void refs.badge.offsetWidth; refs.badge.classList.add("flash"); }
+      }
+
+      // ================= Carte de France (contour stylisé, aucune ressource externe) =================
+      const FRANCE = [[2.55,51.08],[1.6,50.9],[1.55,50.2],[0.2,49.7],[0.1,49.45],[-1.25,49.35],[-1.95,49.7],[-1.6,48.65],[-2.7,48.55],[-3.6,48.8],[-4.75,48.5],[-4.3,48.1],[-4.7,48.0],[-3.4,47.7],[-2.5,47.3],[-2.1,46.9],[-1.8,46.5],[-1.15,46.15],[-1.25,45.5],[-1.25,44.6],[-1.45,43.6],[-1.78,43.37],[-0.5,42.85],[0.7,42.8],[1.7,42.5],[3.15,42.45],[3.05,42.95],[3.9,43.5],[4.7,43.4],[5.35,43.3],[5.55,43.2],[6.2,43.1],[6.9,43.45],[7.5,43.78],[7.6,44.15],[6.9,44.45],[7.0,45.2],[6.8,45.85],[6.1,46.15],[6.1,46.55],[7.0,47.45],[7.6,47.6],[7.6,48.1],[8.2,48.95],[6.7,49.2],[5.8,49.55],[4.85,50.15],[4.2,49.95],[3.7,50.35],[2.55,51.08]];
+      const proj = (lon, lat) => [(lon + 5.4) * 10, (51.4 - lat) * 14.4];
+      const francePath = "M" + FRANCE.map(([lo, la]) => proj(lo, la).map((v) => v.toFixed(1)).join(",")).join("L") + "Z";
+
+      function mapView(view) {
+        const weakest = [...data.hotels].sort((a, b) => a.occupancy - b.occupancy)[0];
+        const svg = sv("svg", { viewBox: "0 0 142 136", role: "img", "aria-label": "Carte des hôtels Mirelys en France" },
+          sv("path", { class: "mer", d: francePath }),
+          sv("path", { class: "pays", d: francePath }),
+        );
+        refs.pins = {};
+        for (const h of view.hotels) {
+          const [x, y] = proj(h.lon, h.lat);
+          const focus = selectedHotel ? h.id === selectedHotel : h.id === weakest.id;
+          const left = h.lon < 0;
+          const g = sv("g", {
+            class: "pin", tabindex: "0", role: "button", "aria-label": "Simuler une offre sur " + h.name,
+            onclick: () => startSimulation(h.id),
+            onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startSimulation(h.id); } },
+          },
+            focus ? sv("circle", { class: "onde", cx: x, cy: y, r: 4, stroke: occColor(h.occupancy) }) : null,
+            sv("circle", { class: "point", cx: x, cy: y, r: 4, fill: occColor(h.occupancy) }),
+            sv("text", { x: left ? x + 6 : x - 6, y: h.id === "coast-nice" ? y - 5 : y + (h.id === "coast-cassis" ? 9 : 2.5), "text-anchor": left ? "start" : "end" }, h.city + " " + Math.round(h.occupancy) + " %"),
+          );
+          refs.pins[h.id] = g;
+          svg.append(g);
+        }
+        return el("div", { class: "carte" }, svg);
+      }
+
+      // ================= Barres =================
+      function barsView(view) {
+        refs.bars = {};
+        const ordered = [...data.hotels].sort((a, b) => b.occupancy - a.occupancy);
+        return el("ul", { class: "lignes" }, ordered.map((base) => {
+          const h = view.hotels.find((x) => x.id === base.id);
+          const gain = el("div", { class: "barre gain" });
+          const bar = el("div", { class: "barre", style: "background:" + barColor(base) });
+          const val = el("span", {}, fr(h.occupancy) + " %");
+          val.dataset.value = String(h.occupancy);
+          const delta = el("span", { class: "delta" }, base.delta === null ? "" : (base.delta > 0 ? "+" : "") + base.delta + " pt / S-1");
+          refs.bars[base.id] = { gain, bar, val, delta, base };
+          return el("li", { class: "ligne" + (base.id === selectedHotel ? " choisie" : ""), onclick: () => startSimulation(base.id), title: "Simuler une offre sur " + base.name },
+            el("div", { class: "nom" }, base.name, el("small", {}, base.brand + " · " + base.city)),
+            el("div", { class: "piste", role: "img", "aria-label": base.name + " : " + fr(h.occupancy) + " %" }, gain, bar),
+            el("div", { class: "valeur" }, val, delta),
+          );
+        }));
+      }
+
+      // Met à jour barres, carte et indicateurs sans reconstruire le DOM (curseur fluide).
+      function updateLive() {
+        if (!data) return;
+        const point = opt?.curve?.[discount];
+        for (const [id, r] of Object.entries(refs.bars ?? {})) {
+          const projected = point && id === selectedHotel ? point.projectedOccupancy : r.base.occupancy;
+          r.bar.style.width = r.base.occupancy + "%";
+          r.gain.style.width = projected + "%";
+          animateNumber(r.val, projected, { decimals: 1, suffix: " %" });
+          if (point && id === selectedHotel && discount > 0) {
+            r.delta.textContent = "+" + fr(projected - r.base.occupancy) + " pt";
+            r.delta.className = "delta hausse";
+          } else {
+            r.delta.textContent = r.base.delta === null ? "" : (r.base.delta > 0 ? "+" : "") + r.base.delta + " pt / S-1";
+            r.delta.className = "delta";
+          }
+        }
+        if (point && refs.pins?.[selectedHotel]) {
+          const c = refs.pins[selectedHotel].querySelectorAll("circle");
+          c.forEach((n) => n.setAttribute(n.classList.contains("onde") ? "stroke" : "fill", occColor(point.projectedOccupancy)));
+          refs.pins[selectedHotel].querySelector("text").textContent = data.hotels.find((h) => h.id === selectedHotel).city + " " + Math.round(point.projectedOccupancy) + " %";
+        }
+        if (refs.avg) animateNumber(refs.avg, point ? point.average : data.average, { suffix: " %" });
+        // Pas d'indicateurs à mettre à jour hors du simulateur (par exemple après publication).
+        if (!point || !refs.kOcc) return;
+        animateNumber(refs.kOcc, point.projectedOccupancy, { suffix: " %" });
+        animateNumber(refs.kAvg, point.average, { suffix: " %" });
+        animateNumber(refs.kIdx, point.revenueIndex, { decimals: 0 });
+        refs.kOcc.className = "val" + (discount > 0 ? " hausse" : "");
+        refs.kIdx.className = "val" + (point.revenueIndex > 100 ? " hausse" : point.revenueIndex < 100 ? " baisse" : "");
+        if (point.revenueDeltaK !== null) {
+          animateNumber(refs.kGain, point.revenueDeltaK, { suffix: " k€", signed: true });
+          refs.kGain.className = "val" + (point.revenueDeltaK > 0 ? " hausse" : point.revenueDeltaK < 0 ? " baisse" : "");
+        }
+        refs.remise.textContent = discount + " %";
+        refs.slider.value = String(discount);
+        refs.slider.setAttribute("aria-valuetext", discount + " % de remise, indice de revenu " + point.revenueIndex);
+        if (refs.cursor) {
+          const [cx, cy] = refs.toXY(discount, point.revenueIndexExact ?? point.revenueIndex);
+          refs.cursor.setAttribute("x1", cx); refs.cursor.setAttribute("x2", cx);
+          refs.cursorDot.setAttribute("cx", cx); refs.cursorDot.setAttribute("cy", cy);
+        }
+        if (refs.publish) refs.publish.disabled = busy || discount === 0;
+      }
+
+      // ================= Courbe d'optimisation =================
+      function curveView() {
+        const W = 300, H = 130, L = 26, R = 8, T = 12, B = 20;
+        const iv = (p) => p.revenueIndexExact ?? p.revenueIndex;
+        const ys = opt.curve.map(iv);
+        const min = Math.min(95, Math.floor(Math.min(...ys) / 5) * 5), max = Math.ceil((Math.max(...ys) + 3) / 5) * 5;
+        const toXY = (d, v) => [L + (d / 30) * (W - L - R), T + (1 - (v - min) / (max - min)) * (H - T - B)];
+        refs.toXY = toXY;
+        const pts = opt.curve.map((p) => toXY(p.discountPct, iv(p)));
+        const line = "M" + pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join("L");
+        const area = line + "L" + toXY(30, min).join(",") + "L" + toXY(0, min).join(",") + "Z";
+        const [bx, by] = toXY(opt.best.discountPct, iv(opt.best));
+        const [, y100] = toXY(0, 100);
+        const trace = sv("path", { class: "trace", d: line });
+        const star = sv("path", { class: "etoile", d: starPath(bx, by - 0.5, 6.5, 2.8) });
+        const label = sv("text", { class: "lib-opt", x: bx, y: by - 10, "text-anchor": "middle" }, "Optimum " + opt.best.discountPct + " % · indice " + opt.best.revenueIndex);
+        const [cx, cy] = toXY(discount, iv(opt.curve[discount]));
+        refs.cursor = sv("line", { class: "curseur", x1: cx, x2: cx, y1: T, y2: H - B });
+        refs.cursorDot = sv("circle", { class: "point-curseur", cx, cy, r: 4 });
+        const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Indice de revenu selon la remise. Optimum à " + opt.best.discountPct + " %, indice " + opt.best.revenueIndex + "." },
+          sv("defs", {}, sv("linearGradient", { id: "degrade", x1: "0", y1: "0", x2: "0", y2: "1" },
+            sv("stop", { offset: "0%", "stop-color": "#c8a968", "stop-opacity": ".55" }),
+            sv("stop", { offset: "100%", "stop-color": "#c8a968", "stop-opacity": "0" }))),
+          sv("line", { class: "axe", x1: L, x2: W - R, y1: H - B, y2: H - B }),
+          sv("line", { class: "base", x1: L, x2: W - R, y1: y100, y2: y100 }),
+          sv("text", { class: "lib", x: L - 4, y: y100 + 3, "text-anchor": "end" }, "100"),
+          [0, 10, 20, 30].map((d) => sv("text", { class: "lib", x: toXY(d, min)[0], y: H - 6, "text-anchor": "middle" }, d + " %")),
+          sv("path", { class: "aire", d: area }),
+          trace, refs.cursor, refs.cursorDot, star, label,
+        );
+        // Animation de tracé : la courbe se dessine.
+        requestAnimationFrame(() => {
+          const len = trace.getTotalLength();
+          trace.style.strokeDasharray = String(len);
+          trace.style.strokeDashoffset = String(len);
+          trace.getBoundingClientRect();
+          trace.style.transition = "stroke-dashoffset 1.1s ease";
+          trace.style.strokeDashoffset = "0";
+          star.classList.add("visible");
+          label.classList.add("visible");
+        });
+        return el("div", { class: "courbe" }, svg);
+      }
+      function starPath(cx, cy, R, r) {
+        let d = "";
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI) / 5, rad = i % 2 ? r : R;
+          d += (i ? "L" : "M") + (cx + rad * Math.cos(a)).toFixed(2) + "," + (cy + rad * Math.sin(a)).toFixed(2);
+        }
+        return d + "Z";
+      }
+
+      // ================= Actions =================
       async function startSimulation(hotelId) {
+        if (busy || step !== "view" && selectedHotel === hotelId) return;
+        stopPoster();
         selectedHotel = hotelId;
         discount = 0;
-        sim = null;
+        opt = null;
         step = "view";
         published = null;
         errorText = "";
-        render();
-        await requestDisplayMode("fullscreen");
-      }
-
-      async function chooseDiscount(pct) {
-        if (busy) return;
-        discount = pct;
         busy = true;
-        errorText = "";
         render();
+        requestDisplayMode("fullscreen");
         try {
-          const result = await callTool("simulate_offer", { hotel: selectedHotel, discountPct: pct, week: data.week });
-          sim = result.structuredContent;
+          const result = await callTool("optimize_offer", { hotel: hotelId, week: data.week });
+          opt = result.structuredContent;
         } catch (e) {
           errorText = e.message;
         } finally {
           busy = false;
           render();
         }
+      }
+
+      // Glisse le curseur jusqu'à l'optimum, cran par cran.
+      function goToOptimum() {
+        if (!opt) return;
+        const target = opt.best.discountPct;
+        const stepDir = target > discount ? 1 : -1;
+        const tick = () => {
+          if (discount === target) { confirmSimulation(); return; }
+          discount += stepDir;
+          updateLive();
+          setTimeout(tick, 45);
+        };
+        tick();
+      }
+
+      // Valeur de référence calculée par le serveur pour la remise choisie (appel MCP visible dans le badge).
+      let confirmTimer;
+      function confirmSimulation() {
+        clearTimeout(confirmTimer);
+        confirmTimer = setTimeout(async () => {
+          if (!selectedHotel || discount === 0) return;
+          try {
+            await callTool("simulate_offer", { hotel: selectedHotel, discountPct: discount, week: data.week });
+          } catch (e) {
+            errorText = e.message;
+            render();
+          }
+        }, 250);
       }
 
       async function confirmPublish() {
@@ -276,8 +567,8 @@
           const text = result.content?.find((c) => c.type === "text")?.text ?? "Offre publiée.";
           if (hostCapabilities.updateModelContext) {
             sendRequest("ui/update-model-context", {
-              content: [{ type: "text", text: "Camille a publié depuis le widget : " + text + " Occupation projetée " + fr(published.projectedOccupancy) + " %, indice de revenu " + published.revenueIndex + "." }],
-              structuredContent: { offerId: published.offerId, hotel: selectedHotel, discountPct: discount, week: data.week, projectedOccupancy: published.projectedOccupancy, revenueIndex: published.revenueIndex },
+              content: [{ type: "text", text: "Camille a publié depuis le widget : " + text + " Occupation projetée " + fr(published.projectedOccupancy) + " %, indice de revenu " + published.revenueIndex + (published.revenueDeltaK !== null ? ", gain estimé " + fr(published.revenueDeltaK) + " k€ sur la semaine" : "") + "." }],
+              structuredContent: { offerId: published.offerId, hotel: selectedHotel, discountPct: discount, week: data.week, projectedOccupancy: published.projectedOccupancy, revenueIndex: published.revenueIndex, revenueDeltaK: published.revenueDeltaK },
             }).catch(() => {});
           }
         } catch (e) {
@@ -288,101 +579,174 @@
         }
       }
 
-      function hotelRow(h, view) {
-        const isSelected = h.id === selectedHotel;
-        const base = data.hotels.find((x) => x.id === h.id);
-        const changed = view === sim && isSelected && sim && sim.discountPct > 0;
-        const low = h.occupancy < 55;
-        return el("li", { class: "ligne" + (isSelected ? " choisie" : "") },
-          el("div", { class: "nom" }, h.name, el("small", {}, h.brand)),
-          el("div", { class: "piste", role: "img", "aria-label": h.name + " : " + fr(h.occupancy) + " %" },
-            changed ? el("div", { class: "barre base", style: "width:" + Math.min(100, h.occupancy) + "%" }) : null,
-            el("div", { class: "barre " + (low && !changed ? "faible" : h.brand), style: "width:" + (changed ? base.occupancy : h.occupancy) + "%" }),
-          ),
-          el("div", { class: "valeur" },
-            fr(h.occupancy) + " %",
-            el("span", { class: "delta" },
-              changed ? "+" + fr(Math.round((h.occupancy - base.occupancy) * 10) / 10) + " pt"
-                : h.delta === null ? "" : (h.delta > 0 ? "+" : "") + h.delta + " pt / S-1"),
-          ),
-        );
+      async function announce() {
+        const hotel = data.hotels.find((h) => h.id === selectedHotel);
+        try {
+          await sendRequest("ui/message", {
+            role: "user",
+            content: [{ type: "text", text: "Rédige l'annonce de l'offre " + published.offerId + " (" + hotel.name + ", -" + published.discountPct + " %, " + data.label + ") pour les équipes de l'hôtel." }],
+          });
+          refs.announce.textContent = "Message envoyé dans la conversation ✓";
+          refs.announce.disabled = true;
+        } catch (e) {
+          errorText = "Impossible de publier le message : " + e.message;
+          render();
+        }
       }
 
+      function finish() {
+        stopPoster();
+        selectedHotel = null; opt = null; step = "view"; published = null; discount = 0;
+        render();
+        requestDisplayMode("inline");
+      }
+
+      // ================= Affiche multilingue =================
+      function posterView() {
+        const m = published.marketing ?? [];
+        const decor = sv("svg", { class: "decor", viewBox: "0 0 400 200", preserveAspectRatio: "xMaxYMid slice", "aria-hidden": "true" },
+          sv("circle", { cx: 330, cy: 62, r: 34, fill: "#c8a968", opacity: ".9" }),
+          sv("path", { d: "M0,150 C60,135 110,160 170,148 C230,136 280,158 340,146 C370,140 390,144 400,142 L400,200 L0,200Z", fill: "#ffffff", opacity: ".12" }),
+          sv("path", { d: "M0,170 C70,158 120,180 190,168 C250,158 300,176 360,166 L400,162 L400,200 L0,200Z", fill: "#ffffff", opacity: ".18" }),
+          sv("path", { d: "M250,150 L285,96 L305,120 L320,104 L350,150Z", fill: "#182842", opacity: ".35" }),
+        );
+        const marque = el("div", { class: "marque-aff" }, "Mirelys Hotels & Resorts · Coast");
+        const titre = el("div", { class: "titre" });
+        const texte = el("div", { class: "texte" });
+        const cta = el("span", { class: "cta" });
+        const contenu = el("div", { class: "contenu", lang: m[0]?.lang ?? "fr" }, marque, titre, texte, cta);
+        refs.poster = { contenu, titre, texte, cta };
+        const langues = el("div", { class: "langues", role: "group", "aria-label": "Langue de l'affiche" },
+          m.map((x, i) => el("button", { type: "button", "aria-pressed": String(i === posterLang), onclick: () => { stopPoster(); showLang(i); } }, x.lang.toUpperCase())));
+        refs.langButtons = [...langues.children];
+        showLang(posterLang, true);
+        startPoster();
+        return el("div", {},
+          el("div", { class: "affiche", role: "img", "aria-label": "Affiche de l'offre en " + m.length + " langues" }, decor, contenu),
+          langues,
+        );
+      }
+      function showLang(i, instant) {
+        const m = published?.marketing;
+        if (!m?.length || !refs.poster) return;
+        posterLang = i % m.length;
+        const apply = () => {
+          const x = m[posterLang];
+          refs.poster.contenu.lang = x.lang;
+          refs.poster.titre.textContent = x.headline;
+          refs.poster.texte.textContent = x.body;
+          refs.poster.cta.textContent = x.cta;
+          refs.poster.contenu.classList.remove("sortie");
+          refs.langButtons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === posterLang)));
+        };
+        if (instant) { apply(); return; }
+        refs.poster.contenu.classList.add("sortie");
+        setTimeout(apply, 300);
+      }
+      function startPoster() { stopPoster(); posterTimer = setInterval(() => showLang(posterLang + 1), 2600); }
+      function stopPoster() { clearInterval(posterTimer); posterTimer = null; }
+
+      // ================= Rendu =================
       function render() {
-        const children = [];
+        for (const k of Object.keys(refs)) delete refs[k];
         if (!data) {
-          children.push(el("p", { class: "chargement" }, errorText ? "" : "Chargement de l'occupation…"));
-          children.push(el("p", { class: "erreur", role: "alert" }, errorText));
-          root.replaceChildren(...children);
+          root.replaceChildren(
+            el("p", { class: "chargement" }, errorText ? "" : "Chargement de l'occupation…"),
+            el("p", { class: "erreur", role: "alert" }, errorText),
+          );
           return;
         }
-        const view = sim && selectedHotel ? sim : data;
         const fullscreen = displayMode === "fullscreen";
+        const avg = el("span", {}, fr(data.average) + " %");
+        avg.dataset.value = String(data.average);
+        refs.avg = avg;
+        refs.badge = el("span", { class: "badge", title: "Appels faits par le widget directement au serveur MCP, sans repasser par le modèle." });
+        updateBadge(false);
 
-        children.push(el("header", {},
+        const header = el("header", {},
           el("div", {},
             el("div", { class: "marque" }, "Mirelys Hotels & Resorts"),
             el("h1", {}, "Occupation, " + data.label),
-            el("div", { class: "sous-titre" }, data.week + " · moyenne " + fr(view.average) + " %"),
+            el("div", { class: "sous-titre" }, data.week + " · moyenne ", avg),
           ),
-          fullscreen
-            ? el("button", { type: "button", onclick: () => requestDisplayMode("inline") }, "Réduire")
-            : (!Array.isArray(hostContext.availableDisplayModes) || hostContext.availableDisplayModes.includes("fullscreen")
-                ? el("button", { type: "button", onclick: () => requestDisplayMode("fullscreen") }, "Agrandir")
-                : null),
-        ));
+          el("div", { class: "outils" },
+            refs.badge,
+            fullscreen
+              ? el("button", { type: "button", onclick: () => requestDisplayMode("inline") }, "Réduire")
+              : canFullscreen() ? el("button", { type: "button", onclick: () => requestDisplayMode("fullscreen") }, "Agrandir") : null,
+          ),
+        );
 
-        // Les barres sont rendues dans l'ordre décroissant d'occupation de départ.
-        const ordered = [...data.hotels].sort((a, b) => b.occupancy - a.occupancy).map((h) => view.hotels.find((x) => x.id === h.id));
-        children.push(el("ul", { class: "lignes" }, ordered.map((h) => hotelRow(h, view))));
+        const left = el("div", { class: "gauche" }, mapView(data), barsView(data));
+        const grid = el("div", { class: "grille" + (selectedHotel ? " avec-sim" : "") + (fullscreen ? " plein" : "") });
+        if (selectedHotel) {
+          grid.append(left, simulationView());
+        } else {
+          grid.append(mapView(data), barsView(data));
+        }
 
+        const children = [header, grid];
         if (!selectedHotel) {
           const weakest = [...data.hotels].sort((a, b) => a.occupancy - b.occupancy)[0];
           children.push(el("div", { class: "actions" },
-            el("button", { type: "button", class: "primaire", onclick: () => startSimulation(weakest.id) }, "Simuler une offre sur " + weakest.name),
-            ...data.hotels.filter((h) => h.id !== weakest.id && h.occupancy < 70).map((h) =>
-              el("button", { type: "button", onclick: () => startSimulation(h.id) }, "Simuler " + h.name)),
+            el("button", { type: "button", class: "primaire", onclick: () => startSimulation(weakest.id) }, "Optimiser une offre sur " + weakest.name),
+            el("span", { class: "sous-titre" }, "ou touchez un hôtel sur la carte"),
           ));
-        } else {
-          children.push(simulationPanel());
         }
-
         children.push(el("p", { class: "erreur", role: "alert" }, errorText));
         children.push(el("div", { class: "pied" }, "Données fictives. " + data.assumption));
         root.replaceChildren(...children);
+
+        // Entrée animée : les barres partent de zéro au premier affichage.
+        if (firstPaint) {
+          firstPaint = false;
+          requestAnimationFrame(() => requestAnimationFrame(updateLive));
+        } else {
+          updateLive();
+        }
+        reportHeight();
       }
 
-      function simulationPanel() {
+      function simulationView() {
         const hotel = data.hotels.find((h) => h.id === selectedHotel);
         const panel = el("section", { class: "simulation", "aria-label": "Simulation d'offre" });
-        panel.append(el("h2", {}, "Simuler une offre : " + hotel.name));
+        panel.append(el("h2", {}, "Optimiser une offre : " + hotel.name));
 
         if (step === "published" && published) {
           panel.append(el("div", { class: "succes", role: "status" },
             el("strong", {}, "Offre publiée. "),
-            "Référence " + published.offerId + " : " + fr(published.discountPct) + " % de remise sur " + hotel.name + ", " + data.label + ". (Simulation : aucune réservation réelle.)"));
-          panel.append(el("div", { class: "actions" },
-            el("button", { type: "button", onclick: () => { selectedHotel = null; sim = null; step = "view"; published = null; render(); requestDisplayMode("inline"); } }, "Terminer")));
+            "Référence " + published.offerId + " · -" + fr(published.discountPct) + " % · " + data.label + (published.revenueDeltaK !== null ? " · " + (published.revenueDeltaK >= 0 ? "+" : "") + fr(published.revenueDeltaK) + " k€ estimés" : "") + ". (Simulation : aucune réservation réelle.)"));
+          panel.append(posterView());
+          refs.announce = hostCapabilities.message
+            ? el("button", { type: "button", class: "dore", onclick: announce }, "📣 Annoncer aux équipes")
+            : null;
+          panel.append(el("div", { class: "actions" }, refs.announce, el("button", { type: "button", onclick: finish }, "Terminer")));
           return panel;
         }
 
-        panel.append(el("div", { class: "pastilles", role: "group", "aria-label": "Remise" },
-          [0, 10, 15, 20].map((pct) => el("button", {
-            type: "button",
-            "aria-pressed": String(discount === pct && (sim !== null || pct === 0)),
-            disabled: busy || step === "confirm",
-            onclick: () => chooseDiscount(pct),
-          }, pct + " %")),
-        ));
+        if (!opt) {
+          panel.append(el("p", { class: "chargement" }, busy ? "Le serveur MCP calcule la courbe de 0 à 30 %…" : "Courbe indisponible."));
+          return panel;
+        }
 
-        const projected = sim ? sim.projectedOccupancy : hotel.occupancy;
-        const index = sim ? sim.revenueIndex : 100;
+        panel.append(curveView());
+        refs.slider = el("input", {
+          type: "range", min: "0", max: "30", step: "1", value: String(discount), "aria-label": "Remise en pourcentage",
+          disabled: busy || step === "confirm",
+          oninput: (e) => { discount = Number(e.target.value); updateLive(); },
+          onchange: () => confirmSimulation(),
+        });
+        refs.remise = el("span", { class: "remise" }, discount + " %");
+        panel.append(el("div", { class: "reglage" }, refs.slider, refs.remise));
+
+        const kpi = (lib, ref) => { refs[ref] = el("div", { class: "val" }, "–"); return el("div", { class: "kpi" }, el("div", { class: "lib" }, lib), refs[ref]); };
         panel.append(el("div", { class: "kpis" },
-          el("div", { class: "kpi" }, el("div", { class: "lib" }, "Occupation " + hotel.name), el("div", { class: "val" + (projected > hotel.occupancy ? " hausse" : "") }, fr(projected) + " %")),
-          el("div", { class: "kpi" }, el("div", { class: "lib" }, "Moyenne des 4 hôtels"), el("div", { class: "val" }, fr(sim ? sim.average : data.average) + " %")),
-          el("div", { class: "kpi" }, el("div", { class: "lib" }, "Indice de revenu (base 100)"), el("div", { class: "val" + (index > 100 ? " hausse" : "") }, String(index))),
+          kpi("Occupation " + hotel.city, "kOcc"),
+          kpi("Moyenne des 4 hôtels", "kAvg"),
+          kpi("Indice de revenu", "kIdx"),
+          opt.curve[0].revenueDeltaK !== null ? kpi("Revenu de la semaine", "kGain") : null,
         ));
-        panel.append(el("p", { class: "hypothese" }, data.assumption + " Recalcul par le serveur MCP, sans repasser par le modèle."));
+        panel.append(el("p", { class: "hypothese" }, opt.assumption + " Courbe calculée par le serveur MCP en un appel ; le curseur la parcourt sans repasser par le modèle."));
 
         if (step === "confirm") {
           panel.append(el("div", { class: "confirmation", role: "alertdialog", "aria-label": "Action sensible" },
@@ -392,25 +756,26 @@
               el("button", { type: "button", disabled: busy, onclick: () => { step = "view"; render(); } }, "Annuler")),
           ));
         } else {
+          refs.publish = el("button", { type: "button", class: "primaire", disabled: busy || discount === 0, onclick: () => { step = "confirm"; render(); } }, "Publier l'offre");
           panel.append(el("div", { class: "actions" },
-            el("button", { type: "button", class: "primaire", disabled: busy || !sim || discount === 0, onclick: () => { step = "confirm"; render(); } }, "Publier l'offre"),
-            el("button", { type: "button", disabled: busy, onclick: () => { selectedHotel = null; sim = null; render(); requestDisplayMode("inline"); } }, "Annuler"),
-            busy ? el("span", { class: "sous-titre" }, "Calcul…") : null,
+            el("button", { type: "button", class: "dore", disabled: busy, onclick: goToOptimum }, "★ Aller à l'optimum (" + opt.best.discountPct + " %)"),
+            refs.publish,
+            el("button", { type: "button", disabled: busy, onclick: finish }, "Annuler"),
           ));
         }
         return panel;
       }
 
-      // ---------- Démarrage ----------
+      // ================= Démarrage =================
       render();
       connect().then(
         () => {
-          reportHeight();
+          render();
           // Si l'hôte n'envoie pas le résultat de l'outil, le widget le redemande lui-même.
           setTimeout(async () => {
             if (data) return;
             try {
-              receiveResult(await sendRequest("tools/call", { name: "get_occupancy", arguments: { week: toolInput.week ?? "2026-W51" } }));
+              receiveResult(await callTool("get_occupancy", { week: toolInput.week ?? "2026-W51" }));
             } catch (e) {
               errorText = "Impossible de charger l'occupation : " + e.message;
               render();
@@ -418,7 +783,7 @@
           }, 1500);
         },
         () => {
-          errorText = "Ce widget n'a pas pu se connecter à Teams.";
+          errorText = "Ce widget n'a pas pu se connecter à l'hôte.";
           render();
         },
       );
