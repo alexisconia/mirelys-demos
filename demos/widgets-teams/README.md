@@ -14,10 +14,10 @@ azure.yaml  Projet azd : `azd up` déploie tout
 
 | Jalon | État |
 |---|---|
-| 1. Squelette Azure (Bicep, Dockerfiles, azd) | Écrit, Bicep compilé, images construites et testées en local. **Pas encore déployé** (voir « Déployer »). |
+| 1. Squelette Azure (Bicep, Dockerfiles, azd) | Déployé le 9 décembre avec `azd up` (France Central, `rg-mirelys-demo`) : MCP et agent répondent. |
 | 2. MCP complet | Fait : 4 outils, 2 ressources `ui://`, 8 tests unitaires. |
 | 3. Widgets + banc d'essai + 3 modes | Fait : widget occupation (inline, plein écran, simulation, confirmation, publication, `ui/update-model-context`), widget rapport, banc d'essai local. Modes texte / carte / widget dans l'agent. |
-| 4. Agent Teams | Code fait et testé de bout en bout contre le serveur MCP (sans Teams). **À essayer dans Teams après déploiement.** |
+| 4. Agent Teams | Déployé, testé de bout en bout contre le serveur MCP. **Reste à charger le paquet dans Teams et à essayer.** |
 | 5. Rapport (bonus) | Fait (widget `ui://mirelys/revenue-report`). |
 | 6. Enregistrements | À faire. |
 
