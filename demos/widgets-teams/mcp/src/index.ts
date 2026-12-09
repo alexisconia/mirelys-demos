@@ -5,6 +5,14 @@ import { createServer } from "./server.js";
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 
+// Journal de toutes les requêtes hors POST /mcp (déjà détaillé plus bas) : GET, DELETE, autres chemins.
+app.use((req, res, next) => {
+  if (!(req.method === "POST" && req.path === "/mcp") && req.path !== "/healthz") {
+    res.on("finish", () => console.log(`[http] ${req.method} ${req.originalUrl} -> ${res.statusCode} (client: ${(req.header("user-agent") ?? "").slice(0, 40)})`));
+  }
+  next();
+});
+
 // CORS : Microsoft 365 Copilot appelle le serveur MCP depuis le navigateur (origine m365.cloud.microsoft,
 // teams.microsoft.com…) et affiche les widgets sous {hash}.widget-renderer.usercontent.microsoft.
 // Le serveur n'a ni cookie ni authentification et ne sert que des données fictives : toute origine
