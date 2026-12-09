@@ -25,6 +25,12 @@ test("parseWeek accepte plusieurs formats", () => {
   assert.deepEqual(parseWeek("S51"), { ok: true, value: "2026-W51" });
   assert.deepEqual(parseWeek("2026-12-15"), { ok: true, value: "2026-W51" });
   assert.equal(parseWeek("2026-W10").ok, false);
+  // Formulations qu'un modèle (Copilot) peut envoyer.
+  for (const w of ["15 décembre", "15 decembre 2026", "2026-12-15T00:00:00Z", "semaine du 15 décembre 2026", "15/12/2026", "15/12", "W51", "week 51", "semaine 51", "December 15", 51]) {
+    assert.deepEqual(parseWeek(w), { ok: true, value: "2026-W51" }, String(w));
+  }
+  assert.deepEqual(parseWeek("20 décembre"), { ok: true, value: "2026-W51" });
+  assert.deepEqual(parseWeek("22 décembre"), { ok: true, value: "2026-W52" });
 });
 
 test("outils déclarés avec visibilité et ressource ui://", async () => {

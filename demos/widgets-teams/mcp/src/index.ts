@@ -37,8 +37,29 @@ app.post("/mcp", async (req, res) => {
     res.status(401).json({ jsonrpc: "2.0", error: { code: -32001, message: "Non autorisé" }, id: null });
     return;
   }
+  // Certains clients MCP n'annoncent pas les deux formats exigés par le SDK (sinon 406).
+  // Le serveur répond en JSON simple (enableJsonResponse), on complète donc l'en-tête Accept.
+  const accept = req.headers.accept ?? "";
+  if (!accept.includes("application/json") || !accept.includes("text/event-stream")) {
+    req.headers.accept = "application/json, text/event-stream";
+    for (let i = 0; i < req.rawHeaders.length; i += 2) {
+      if (req.rawHeaders[i].toLowerCase() === "accept") req.rawHeaders[i + 1] = req.headers.accept;
+    }
+    if (!req.rawHeaders.some((h, i) => i % 2 === 0 && h.toLowerCase() === "accept")) req.rawHeaders.push("Accept", req.headers.accept);
+  }
+
+  // Journal minimal (données fictives) : quel client appelle quoi, avec quel résultat.
+  const started = Date.now();
+  const body = req.body as { method?: string; params?: { name?: string; arguments?: unknown } } | undefined;
+  const rpc = body?.method ?? "?";
+  const tool = rpc === "tools/call" ? ` ${body?.params?.name} ${JSON.stringify(body?.params?.arguments ?? {})}` : "";
+  const client = (req.header("user-agent") ?? "").slice(0, 60);
+  res.on("finish", () => {
+    console.log(`[mcp] ${rpc}${tool} -> ${res.statusCode} en ${Date.now() - started} ms (accept: ${accept || "aucun"}, client: ${client})`);
+  });
+
   const server = createServer();
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.on("close", () => {
     void transport.close();
     void server.close();

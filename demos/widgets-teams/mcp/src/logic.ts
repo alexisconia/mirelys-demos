@@ -5,22 +5,44 @@ export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Accepte "2026-W51", "W51", "S51", "51", "semaine 51" ou une date "2026-12-15". */
+const MONTHS: Record<string, number> = {
+  janvier: 1, january: 1, jan: 1, fevrier: 2, february: 2, feb: 2, fev: 2, mars: 3, march: 3, mar: 3,
+  avril: 4, april: 4, apr: 4, avr: 4, mai: 5, may: 5, juin: 6, june: 6, jun: 6, juillet: 7, july: 7, jul: 7, juil: 7,
+  aout: 8, august: 8, aug: 8, septembre: 9, september: 9, sep: 9, sept: 9, octobre: 10, october: 10, oct: 10,
+  novembre: 11, november: 11, nov: 11, decembre: 12, december: 12, dec: 12,
+};
+
+/** Numéro de semaine ISO tiré d'un texte libre, tel qu'un modèle peut le formuler. */
+function weekFromText(raw: string): number | undefined {
+  const text = raw.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+  // Dates : 2026-12-15, 2026-12-15T00:00:00Z, 15/12/2026, 15/12
+  let m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
+  if (m) return isoWeek(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
+  m = /\b(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?\b/.exec(text);
+  if (m) return isoWeek(new Date(Date.UTC(m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : 2026, +m[2] - 1, +m[1])));
+  // « 15 décembre (2026) », « december 15 »
+  m = /\b(\d{1,2})(?:er)?\s+([a-z]+)\.?(?:\s+(\d{4}))?/.exec(text);
+  if (m && MONTHS[m[2]]) return isoWeek(new Date(Date.UTC(m[3] ? +m[3] : 2026, MONTHS[m[2]] - 1, +m[1])));
+  m = /\b([a-z]+)\.?\s+(\d{1,2})\b/.exec(text);
+  if (m && MONTHS[m[1]]) return isoWeek(new Date(Date.UTC(2026, MONTHS[m[1]] - 1, +m[2])));
+  // Semaine : 2026-W51, W51, S51, « semaine 51 », « week 51 », « 51 »
+  m = /(?:\bw|\bs|semaine|week|sem\.?)\s*-?\s*(\d{1,2})\b/.exec(text) ?? /^(\d{1,2})$/.exec(text);
+  if (m) return Number(m[1]);
+  return undefined;
+}
+
+/**
+ * Accepte une semaine ISO (2026-W51, W51, S51, 51, « semaine 51 ») ou une date
+ * (2026-12-15, 2026-12-15T00:00:00Z, 15/12/2026, « 15 décembre »).
+ */
 export function parseWeek(input: unknown): Result<string> {
   if (input === undefined || input === null || input === "") return { ok: true, value: "2026-W51" };
   if (typeof input !== "string" && typeof input !== "number") {
     return { ok: false, error: "La semaine doit être du texte, par exemple « 2026-W51 »." };
   }
   const text = String(input).trim();
-  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  let week: number | undefined;
-  if (date) {
-    week = isoWeek(new Date(Date.UTC(+date[1], +date[2] - 1, +date[3])));
-  } else {
-    const m = /(\d{1,2})\s*$/.exec(text);
-    if (m) week = Number(m[1]);
-  }
-  if (!week) return { ok: false, error: `Semaine non reconnue : « ${text} ». Exemple : 2026-W51.` };
+  const week = weekFromText(text);
+  if (!week) return { ok: false, error: `Semaine non reconnue : « ${text} ». Exemple : 2026-W51 ou 2026-12-15.` };
   const key = `2026-W${String(week).padStart(2, "0")}`;
   if (!OCCUPANCY[key]) {
     return { ok: false, error: `Pas de données pour ${key}. Semaines disponibles : ${Object.keys(OCCUPANCY).join(", ")}.` };

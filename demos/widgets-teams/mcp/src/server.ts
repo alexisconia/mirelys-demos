@@ -40,7 +40,9 @@ function fail(text: string): CallToolResult {
 function safe<A>(fn: (args: A) => CallToolResult) {
   return async (args: A): Promise<CallToolResult> => {
     try {
-      return fn(args);
+      const result = fn(args);
+      if (result.isError) console.warn("[outil] erreur renvoyée :", (result.content[0] as { text?: string })?.text, JSON.stringify(args));
+      return result;
     } catch (error) {
       console.error("Outil en échec", error);
       return fail("Erreur interne du serveur Mirelys. Réessayez.");
