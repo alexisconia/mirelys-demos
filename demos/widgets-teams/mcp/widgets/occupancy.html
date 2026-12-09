@@ -28,7 +28,37 @@
         color: var(--texte);
         padding: 14px 16px 16px;
       }
-      body[data-display-mode="fullscreen"] #widget-root { min-height: 100vh; box-sizing: border-box; padding: 22px 30px; }
+      /* Plein écran : tableau de bord qui occupe toute la page. */
+      body[data-display-mode="fullscreen"] #widget-root { height: 100vh; box-sizing: border-box; padding: 18px 28px 12px; display: flex; flex-direction: column; overflow: hidden; }
+      .tableau { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(360px, 1.05fr) minmax(400px, 1fr); gap: 28px; margin-top: 14px; }
+      .tableau .gauche { display: flex; flex-direction: column; align-items: stretch; gap: 14px; min-height: 0; }
+      .tableau .carte { flex: 1; min-height: 160px; display: flex; }
+      .tableau .carte svg { width: 100%; height: 100%; }
+      .tableau .droite { min-height: 0; overflow: auto; border-left: 3px solid var(--or); padding: 0 4px 0 22px; }
+      .tableau .droite .simulation { border: 0; padding: 0; }
+      body[data-display-mode="fullscreen"] .pin text { font-size: 4.4px; }
+      body[data-display-mode="fullscreen"] .pin circle.point { r: 2.8; }
+      body[data-display-mode="fullscreen"] .pin:hover circle.point { r: 4; }
+      body[data-display-mode="fullscreen"] .courbe { max-width: none; }
+      body[data-display-mode="fullscreen"] .courbe svg { max-height: 36vh; }
+      body[data-display-mode="fullscreen"] .pied { margin-top: 8px; }
+      .semaines { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+      .semaines button { border-radius: 999px; min-height: 30px; padding: 3px 12px; font-size: 13px; border-color: var(--ligne); }
+      .semaines button[aria-pressed="true"] { background: var(--nuit); border-color: var(--nuit); color: #fff; opacity: 1; }
+      .courbe svg.glissable { cursor: ew-resize; touch-action: none; }
+      .portefeuille .potentiel { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; background: var(--nuit); color: #fff; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; }
+      .portefeuille .potentiel .val { font-family: Georgia, serif; font-size: 34px; color: var(--or); font-variant-numeric: tabular-nums; }
+      .portefeuille .potentiel .lib { font-size: 14px; opacity: .9; }
+      .reco { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--ligne); border-radius: 10px; background: var(--fond); color: var(--texte); opacity: 0; transform: translateY(6px); animation: entree .45s ease forwards; }
+      .reco:hover:not(:disabled) { border-color: var(--or); background: #fffaf0; }
+      .reco .rang { font-family: Georgia, serif; font-size: 22px; color: var(--or); text-align: center; }
+      .reco .titre-reco { font-weight: 600; color: var(--nuit); }
+      .reco .detail { font-size: 13px; color: var(--pierre); }
+      .reco .jauge { height: 6px; background: var(--ivoire); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+      .reco .jauge span { display: block; height: 100%; background: var(--or); border-radius: 3px; }
+      .reco .gain-reco { font-family: Georgia, serif; font-size: 20px; color: var(--ok); text-align: right; white-space: nowrap; }
+      .reco .gain-reco small { display: block; font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; color: var(--pierre); }
+      @keyframes entree { to { opacity: 1; transform: none; } }
       header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
       .marque { font-family: Georgia, serif; font-style: italic; color: var(--signature); font-size: 14px; letter-spacing: .02em; }
       h1 { font-family: Georgia, serif; font-weight: normal; color: var(--nuit); font-size: 20px; margin: 2px 0 0; }
@@ -264,6 +294,16 @@
         lastHeight = undefined;
         if (changed) render();
         reportHeight();
+        if (displayMode === "fullscreen") ensureFullHeight();
+      }
+      // Si l'hôte laisse le widget en bandeau en plein écran, réclamer la hauteur disponible.
+      function ensureFullHeight() {
+        setTimeout(() => {
+          if (displayMode !== "fullscreen") return;
+          const dims = hostContext.containerDimensions ?? {};
+          const want = dims.height ?? dims.maxHeight ?? Math.round((window.screen?.availHeight || 900) * 0.85);
+          if (window.innerHeight < want * 0.7) postToHost({ method: "ui/notifications/size-changed", params: { height: want } });
+        }, 350);
       }
       async function requestDisplayMode(mode) {
         // Teams publie availableDisplayModes ; Microsoft 365 Copilot ne le publie pas : on tente quand même.
@@ -289,7 +329,10 @@
       let published = null;
       let busy = false;
       let errorText = "";
-      let firstPaint = true;
+      let portfolio = null;      // optimize_portfolio.structuredContent
+      let portfolioLoading = false;
+      let portfolioFailedWeek = null;
+      const shown = { occ: {}, gain: {}, avg: null }; // valeurs affichées, pour animer d'un rendu à l'autre
       let posterTimer = null;
       let posterLang = 0;
       const refs = {};
@@ -375,6 +418,7 @@
             onclick: () => startSimulation(h.id),
             onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startSimulation(h.id); } },
           },
+            sv("title", {}, h.name + " : " + fr(h.occupancy) + " %" + (h.delta === null || h.delta === undefined ? "" : " (" + (h.delta > 0 ? "+" : "") + h.delta + " pt vs S-1)") + ". Touchez pour optimiser."),
             focus ? sv("circle", { class: "onde", cx: x, cy: y, r: 4, stroke: occColor(h.occupancy) }) : null,
             sv("circle", { class: "point", cx: x, cy: y, r: 4, fill: occColor(h.occupancy) }),
             sv("text", { x: left ? x + 6 : x - 6, y: h.id === "coast-nice" ? y - 5 : y + (h.id === "coast-cassis" ? 9 : 2.5), "text-anchor": left ? "start" : "end" }, h.city + " " + Math.round(h.occupancy) + " %"),
@@ -391,10 +435,11 @@
         const ordered = [...data.hotels].sort((a, b) => b.occupancy - a.occupancy);
         return el("ul", { class: "lignes" }, ordered.map((base) => {
           const h = view.hotels.find((x) => x.id === base.id);
-          const gain = el("div", { class: "barre gain" });
-          const bar = el("div", { class: "barre", style: "background:" + barColor(base) });
-          const val = el("span", {}, fr(h.occupancy) + " %");
-          val.dataset.value = String(h.occupancy);
+          const from = shown.occ[base.id] ?? 0;
+          const gain = el("div", { class: "barre gain", style: "width:" + (shown.gain[base.id] ?? from) + "%" });
+          const bar = el("div", { class: "barre", style: "background:" + barColor(base) + ";width:" + from + "%" });
+          const val = el("span", {}, fr(shown.gain[base.id] ?? h.occupancy) + " %");
+          val.dataset.value = String(shown.gain[base.id] ?? h.occupancy);
           const delta = el("span", { class: "delta" }, base.delta === null ? "" : (base.delta > 0 ? "+" : "") + base.delta + " pt / S-1");
           refs.bars[base.id] = { gain, bar, val, delta, base };
           return el("li", { class: "ligne" + (base.id === selectedHotel ? " choisie" : ""), onclick: () => startSimulation(base.id), title: "Simuler une offre sur " + base.name },
@@ -413,6 +458,8 @@
           const projected = point && id === selectedHotel ? point.projectedOccupancy : r.base.occupancy;
           r.bar.style.width = r.base.occupancy + "%";
           r.gain.style.width = projected + "%";
+          shown.occ[id] = r.base.occupancy;
+          shown.gain[id] = projected;
           animateNumber(r.val, projected, { decimals: 1, suffix: " %" });
           if (point && id === selectedHotel && discount > 0) {
             r.delta.textContent = "+" + fr(projected - r.base.occupancy) + " pt";
@@ -427,7 +474,7 @@
           c.forEach((n) => n.setAttribute(n.classList.contains("onde") ? "stroke" : "fill", occColor(point.projectedOccupancy)));
           refs.pins[selectedHotel].querySelector("text").textContent = data.hotels.find((h) => h.id === selectedHotel).city + " " + Math.round(point.projectedOccupancy) + " %";
         }
-        if (refs.avg) animateNumber(refs.avg, point ? point.average : data.average, { suffix: " %" });
+        if (refs.avg) { shown.avg = point ? point.average : data.average; animateNumber(refs.avg, shown.avg, { suffix: " %" }); }
         // Pas d'indicateurs à mettre à jour hors du simulateur (par exemple après publication).
         if (!point || !refs.kOcc) return;
         animateNumber(refs.kOcc, point.projectedOccupancy, { suffix: " %" });
@@ -480,6 +527,23 @@
           sv("path", { class: "aire", d: area }),
           trace, refs.cursor, refs.cursorDot, star, label,
         );
+        // La courbe se manipule directement : glisser le doigt ou la souris choisit la remise.
+        if (step === "view") {
+          svg.classList.add("glissable");
+          let dragging = false;
+          const pick = (ev) => {
+            const pt = svg.createSVGPoint();
+            pt.x = ev.clientX; pt.y = ev.clientY;
+            const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+            const d = Math.max(0, Math.min(30, Math.round(((p.x - L) / (W - L - R)) * 30)));
+            if (d !== discount) { discount = d; updateLive(); }
+          };
+          svg.addEventListener("pointerdown", (e) => { if (busy) return; dragging = true; svg.setPointerCapture(e.pointerId); pick(e); });
+          svg.addEventListener("pointermove", (e) => { if (dragging) pick(e); });
+          const end = () => { if (dragging) { dragging = false; confirmSimulation(); } };
+          svg.addEventListener("pointerup", end);
+          svg.addEventListener("pointercancel", end);
+        }
         // Animation de tracé : la courbe se dessine.
         requestAnimationFrame(() => {
           const len = trace.getTotalLength();
@@ -524,6 +588,84 @@
           busy = false;
           render();
         }
+      }
+
+      async function changeWeek(week) {
+        if (busy || week === data.week) return;
+        busy = true;
+        errorText = "";
+        render();
+        try {
+          const result = await callTool("get_occupancy", { week });
+          data = result.structuredContent;
+          portfolio = null;
+          if (selectedHotel && step !== "published") {
+            const o = await callTool("optimize_offer", { hotel: selectedHotel, week });
+            opt = o.structuredContent;
+            discount = Math.min(discount, 30);
+            step = "view";
+          } else if (selectedHotel) {
+            finish();
+          }
+        } catch (e) {
+          errorText = e.message;
+        } finally {
+          busy = false;
+          render();
+        }
+      }
+
+      async function loadPortfolio() {
+        if (portfolioLoading || portfolio?.week === data.week || portfolioFailedWeek === data.week) return;
+        portfolioLoading = true;
+        try {
+          const result = await callTool("optimize_portfolio", { week: data.week });
+          portfolio = result.structuredContent;
+        } catch (e) {
+          portfolioFailedWeek = data.week;
+          errorText = e.message;
+        } finally {
+          portfolioLoading = false;
+          render();
+        }
+      }
+
+      function portfolioView() {
+        const panel = el("section", { class: "simulation portefeuille", "aria-label": "Optimiseur de portefeuille" });
+        panel.append(el("h2", {}, "Optimiseur de portefeuille, " + data.label));
+        if (!portfolio || portfolio.week !== data.week) {
+          if (portfolioFailedWeek === data.week) {
+            panel.append(el("p", { class: "chargement" }, "Optimisation indisponible. Touchez un hôtel pour le simuler."));
+            return panel;
+          }
+          panel.append(el("p", { class: "chargement" }, "Le serveur MCP optimise les 4 hôtels…"));
+          setTimeout(loadPortfolio, 0);
+          return panel;
+        }
+        const total = el("span", { class: "val" }, "0 k€");
+        total.dataset.value = "0";
+        panel.append(el("div", { class: "potentiel" },
+          portfolio.totalDeltaK !== null ? total : el("span", { class: "val" }, "—"),
+          el("span", { class: "lib" }, portfolio.totalDeltaK !== null ? "de revenu potentiel sur la semaine si chaque hôtel applique sa remise optimale" : "pas de revenu de référence pour cette semaine : classement par indice de revenu"),
+        ));
+        if (portfolio.totalDeltaK !== null) setTimeout(() => animateNumber(total, portfolio.totalDeltaK, { suffix: " k€", signed: true, duration: 900 }), 150);
+        const maxIdx = Math.max(...portfolio.hotels.map((h) => h.best.revenueIndexExact));
+        portfolio.hotels.forEach((h, i) => {
+          panel.append(el("button", { type: "button", class: "reco", style: "animation-delay:" + (i * 90) + "ms", onclick: () => startSimulation(h.id), title: "Ouvrir la simulation de " + h.name },
+            el("span", { class: "rang" }, String(i + 1)),
+            el("span", {},
+              el("span", { class: "titre-reco" }, h.name),
+              el("span", { class: "detail" }, " · remise optimale " + h.best.discountPct + " % · occupation " + fr(h.occupancy) + " % → " + fr(h.best.projectedOccupancy) + " %"),
+              el("span", { class: "jauge" }, el("span", { style: "width:" + Math.max(4, ((h.best.revenueIndexExact - 100) / (maxIdx - 100 || 1)) * 100) + "%" })),
+            ),
+            el("span", { class: "gain-reco" },
+              h.best.revenueDeltaK !== null ? "+" + fr(h.best.revenueDeltaK) + " k€" : "indice " + h.best.revenueIndex,
+              el("small", {}, h.best.revenueDeltaK !== null ? "indice " + fr(h.best.revenueIndexExact) : "remise " + h.best.discountPct + " %"),
+            ),
+          ));
+        });
+        panel.append(el("p", { class: "hypothese" }, "Un seul appel optimize_portfolio au serveur MCP. Touchez un hôtel pour ouvrir sa courbe. " + data.assumption));
+        return panel;
       }
 
       // Glisse le curseur jusqu'à l'optimum, cran par cran.
@@ -597,8 +739,8 @@
       function finish() {
         stopPoster();
         selectedHotel = null; opt = null; step = "view"; published = null; discount = 0;
+        // En plein écran, on revient au portefeuille ; l'utilisateur réduit avec « Réduire ».
         render();
-        requestDisplayMode("inline");
       }
 
       // ================= Affiche multilingue =================
@@ -677,16 +819,28 @@
           ),
         );
 
-        const left = el("div", { class: "gauche" }, mapView(data), barsView(data));
-        const grid = el("div", { class: "grille" + (selectedHotel ? " avec-sim" : "") + (fullscreen ? " plein" : "") });
-        if (selectedHotel) {
-          grid.append(left, simulationView());
-        } else {
-          grid.append(mapView(data), barsView(data));
+        const weeks = data.availableWeeks ?? [];
+        if (weeks.length > 1) {
+          header.firstChild.append(el("div", { class: "semaines", role: "group", "aria-label": "Semaine" },
+            weeks.map((w) => el("button", { type: "button", "aria-pressed": String(w.week === data.week), disabled: busy, onclick: () => changeWeek(w.week) },
+              "S" + w.week.slice(-2) + " · " + w.label.replace("semaine du ", "")))));
         }
 
-        const children = [header, grid];
-        if (!selectedHotel) {
+        let main;
+        if (fullscreen) {
+          // Tableau de bord pleine page : carte et barres à gauche, optimiseur à droite.
+          main = el("div", { class: "tableau" },
+            el("div", { class: "gauche" }, mapView(data), barsView(data)),
+            el("div", { class: "droite" }, selectedHotel ? simulationView() : portfolioView()),
+          );
+        } else {
+          main = el("div", { class: "grille" + (selectedHotel ? " avec-sim" : "") });
+          if (selectedHotel) main.append(el("div", { class: "gauche" }, mapView(data), barsView(data)), simulationView());
+          else main.append(mapView(data), barsView(data));
+        }
+
+        const children = [header, main];
+        if (!selectedHotel && !fullscreen) {
           const weakest = [...data.hotels].sort((a, b) => a.occupancy - b.occupancy)[0];
           children.push(el("div", { class: "actions" },
             el("button", { type: "button", class: "primaire", onclick: () => startSimulation(weakest.id) }, "Optimiser une offre sur " + weakest.name),
@@ -697,13 +851,9 @@
         children.push(el("div", { class: "pied" }, "Données fictives. " + data.assumption));
         root.replaceChildren(...children);
 
-        // Entrée animée : les barres partent de zéro au premier affichage.
-        if (firstPaint) {
-          firstPaint = false;
-          requestAnimationFrame(() => requestAnimationFrame(updateLive));
-        } else {
-          updateLive();
-        }
+        // Les barres et chiffres partent des valeurs affichées avant ce rendu, puis s'animent.
+        if (refs.avg && shown.avg !== null) { refs.avg.dataset.value = String(shown.avg); refs.avg.textContent = fr(shown.avg) + " %"; }
+        requestAnimationFrame(() => requestAnimationFrame(updateLive));
         reportHeight();
       }
 
@@ -746,7 +896,7 @@
           kpi("Indice de revenu", "kIdx"),
           opt.curve[0].revenueDeltaK !== null ? kpi("Revenu de la semaine", "kGain") : null,
         ));
-        panel.append(el("p", { class: "hypothese" }, opt.assumption + " Courbe calculée par le serveur MCP en un appel ; le curseur la parcourt sans repasser par le modèle."));
+        panel.append(el("p", { class: "hypothese" }, opt.assumption + " Courbe calculée par le serveur MCP en un appel. Faites glisser la courbe ou le curseur : tout se recalcule sans repasser par le modèle."));
 
         if (step === "confirm") {
           panel.append(el("div", { class: "confirmation", role: "alertdialog", "aria-label": "Action sensible" },

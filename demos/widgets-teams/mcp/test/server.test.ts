@@ -118,3 +118,15 @@ test("publish_offer renvoie la bannière en 5 langues", async () => {
   assert.deepEqual(m.map((x: any) => x.lang), ["fr", "en", "es", "it", "de"]);
   assert.match(m[0].headline, /Cassis vous attend : -15 %/);
 });
+
+test("optimize_portfolio : Cassis en priorité, potentiel total", async () => {
+  const client = await connect();
+  const r = await call(client, "optimize_portfolio", { week: "2026-W51" });
+  const s = r.structuredContent as any;
+  assert.equal(r.isError, false);
+  assert.equal(s.hotels.length, 4);
+  assert.equal(s.hotels[0].id, "coast-cassis");
+  assert.ok(s.totalDeltaK > 13.4);
+  const w52 = await call(client, "optimize_portfolio", { week: "2026-W52" });
+  assert.equal((w52.structuredContent as any).totalDeltaK, null);
+});

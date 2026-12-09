@@ -73,6 +73,7 @@ export interface OccupancyData {
   hotels: HotelOccupancy[];
   average: number;
   assumption: string;
+  availableWeeks: { week: string; label: string }[];
 }
 
 export function weekLabel(key: string): string {
@@ -107,6 +108,7 @@ export function getOccupancy(week: string): OccupancyData {
     label: weekLabel(week),
     hotels,
     average: round1(hotels.reduce((s, h) => s + h.occupancy, 0) / hotels.length),
+    availableWeeks: Object.keys(OCCUPANCY).map((k) => ({ week: k, label: weekLabel(k) })),
     assumption: `Hypothèse fictive : +${fmt(ELASTICITY)} point d'occupation par point de remise jusqu'à ${ELASTICITY_THRESHOLD} %, +${fmt(ELASTICITY_AFTER)} au-delà.`,
   };
 }
@@ -176,6 +178,22 @@ export function optimizeOffer(week: string, hotelId: string) {
   const best = curve.reduce((a, b) => (b.revenueIndexExact > a.revenueIndexExact ? b : a));
   const base = getOccupancy(week);
   return { week, label: base.label, hotelId, baseOccupancy: curve[0].projectedOccupancy, baseAverage: base.average, curve, best, assumption: base.assumption };
+}
+
+/** Remise optimale de chaque hôtel en un appel, et potentiel total du portefeuille. */
+export function optimizePortfolio(week: string) {
+  const base = getOccupancy(week);
+  const hotels = base.hotels.map((h) => {
+    const o = optimizeOffer(week, h.id);
+    return { id: h.id, name: h.name, city: h.city, brand: h.brand, occupancy: h.occupancy, best: o.best };
+  });
+  const known = hotels.filter((h) => h.best.revenueDeltaK !== null);
+  return {
+    week,
+    label: base.label,
+    hotels: hotels.sort((a, b) => b.best.revenueIndexExact - a.best.revenueIndexExact),
+    totalDeltaK: known.length ? round1(known.reduce((s, h) => s + (h.best.revenueDeltaK ?? 0), 0)) : null,
+  };
 }
 
 const LANG_LABELS = { fr: "Français", en: "English", es: "Español", it: "Italiano", de: "Deutsch" } as const;

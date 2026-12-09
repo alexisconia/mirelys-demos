@@ -10,6 +10,7 @@ import {
   getRevenueReport,
   occupancyText,
   optimizeOffer,
+  optimizePortfolio,
   parseDiscount,
   parseWeek,
   publishOffer,
@@ -115,6 +116,27 @@ export function createServer(): McpServer {
       return ok(
         `${h.value.name} : remise optimale ${fmt(o.best.discountPct)} %, occupation projetée ${fmt(o.best.projectedOccupancy)} %, indice de revenu ${o.best.revenueIndex}.`,
         { ...o },
+      );
+    }),
+  );
+
+  server.registerTool(
+    "optimize_portfolio",
+    {
+      title: "Optimiser le portefeuille",
+      description: "Calcule en un appel la remise optimale de chaque hôtel pour une semaine et le potentiel total de revenu. Aucun effet. Réservé au widget.",
+      inputSchema: { week: weekArg },
+      _meta: { ui: { visibility: ["app"] } },
+    },
+    safe(({ week }: { week?: string | number }) => {
+      const w = parseWeek(week);
+      if (!w.ok) return fail(w.error);
+      const p = optimizePortfolio(w.value);
+      const top = p.hotels[0];
+      return ok(
+        `Portefeuille ${p.label} : priorité ${top.name} (remise optimale ${fmt(top.best.discountPct)} %, indice ${top.best.revenueIndex})` +
+          (p.totalDeltaK === null ? "." : `, potentiel total ${p.totalDeltaK >= 0 ? "+" : ""}${fmt(p.totalDeltaK)} k€ sur la semaine.`),
+        { ...p },
       );
     }),
   );
