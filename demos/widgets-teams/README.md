@@ -1,3 +1,73 @@
 # Widgets HTML dans Teams avec un serveur MCP
 
-Voir `SPEC.md`. Structure cible : `mcp/`, `agent/`, `infra/`, `teams-app/`. Données communes dans `../../shared/mirelys-data/`.
+Voir `SPEC.md` (source de vérité). Cas fictif Mirelys Hotels & Resorts, données synthétiques.
+
+```
+mcp/        Serveur MCP « mirelys-ops-mcp » (outils, ressources ui://, widgets HTML, banc d'essai)
+agent/      Agent Teams SDK TypeScript (modes texte / carte / widget, route widget.callTool)
+infra/      Bicep (ACR, Container Apps, identité managée, Azure Bot + canal Teams)
+teams-app/  Manifeste Teams et script de paquet (sideload)
+azure.yaml  Projet azd : `azd up` déploie tout
+```
+
+## État
+
+| Jalon | État |
+|---|---|
+| 1. Squelette Azure (Bicep, Dockerfiles, azd) | Écrit, Bicep compilé, images construites et testées en local. **Pas encore déployé** (voir « Déployer »). |
+| 2. MCP complet | Fait : 4 outils, 2 ressources `ui://`, 8 tests unitaires. |
+| 3. Widgets + banc d'essai + 3 modes | Fait : widget occupation (inline, plein écran, simulation, confirmation, publication, `ui/update-model-context`), widget rapport, banc d'essai local. Modes texte / carte / widget dans l'agent. |
+| 4. Agent Teams | Code fait et testé de bout en bout contre le serveur MCP (sans Teams). **À essayer dans Teams après déploiement.** |
+| 5. Rapport (bonus) | Fait (widget `ui://mirelys/revenue-report`). |
+| 6. Enregistrements | À faire. |
+
+## Déployer (une commande)
+
+Prérequis : `az login` et `azd auth login` **sur le tenant et l'abonnement de démo**, droits de création de ressources et d'un Azure Bot.
+
+```sh
+cd demos/widgets-teams
+azd auth login --tenant-id <tenant-démo>
+azd env new mirelys-demo --location francecentral --subscription <id-abonnement>
+azd up
+```
+
+`azd up` crée l'infrastructure, construit les images dans l'ACR (`remoteBuild`, Docker local inutile), les déploie, puis génère `teams-app/build/mirelys-agent.zip` (hook `postprovision`). Rejouable.
+
+Puis dans Teams : Applications > Gérer vos applications > Charger une application personnalisée > `mirelys-agent.zip`.
+
+Sorties utiles : `azd env get-values` (`MCP_URL`, `AGENT_URL`, `BOT_ID`).
+
+## Essayer en local (sans Teams)
+
+```sh
+cd demos/widgets-teams/mcp && npm ci
+ENABLE_HARNESS=true npm run dev
+# Ouvrir http://localhost:3001/harness : émule l'hôte Teams (handshake, taille, tools/call, plein écran, contexte)
+```
+
+Tests : `npm test` dans `mcp/` et dans `agent/` (le test de l'agent démarre le serveur MCP et fait l'aller-retour widget → `handleMcpWidgetTool` → MCP).
+
+## Script de la démo
+
+1. `mode texte` puis « Comment est l'occupation la semaine du 15 décembre ? »
+2. `mode carte`, même question : tableau + boutons 10 / 15 / 20 % (Action.Execute, carte mise à jour).
+3. `mode widget`, même question : barres, « Simuler une offre sur Coast Cassis » (plein écran), 15 %, « Publier l'offre », « Confirmer ». Dire à voix haute l'hypothèse fictive (+1,2 point par point de remise).
+4. « Qu'en penses-tu ? » : l'agent reprend le contexte envoyé par le widget (`ui/update-model-context`).
+5. Bonus : « Fais-moi le rapport de revenu de la semaine 51 ».
+
+## Choix et écarts à la spec
+
+- **Pas de modèle de langage ce soir.** L'agent choisit l'outil par mots-clés (`agent/src/intent.ts`) et répond avec le `content` de l'outil. C'est déterministe pour le direct et évite la dépendance au quota d'un modèle. Brancher Azure OpenAI / Foundry reste une évolution ; ne pas dire en démo que le modèle choisit l'outil.
+- **Identité du bot** : identité managée affectée par l'utilisateur (`msaAppType: UserAssignedMSI`), la même que celle qui tire les images. Le Teams SDK l'utilise via `CLIENT_ID` = `MANAGED_IDENTITY_CLIENT_ID` (cas « Same as client id » documenté dans `AppOptions`). Aucun secret.
+- **Routes des widgets en mémoire** (code Learn) : `maxReplicas: 1` sur l'agent. Après un redémarrage, les widgets des anciens messages répondent « Ce widget n'est plus disponible » : reposer la question. À rendre durable en production.
+- **Repli du widget** : si l'hôte n'envoie pas `ui/notifications/tool-result` dans les 1,5 s, le widget appelle lui-même `get_occupancy` (outil visible `app`).
+- `callMcpTool`, `handleMcpWidgetTool`, `correlationIdOf`, `widgetMarkdown` : aides de l'exemple Learn (pas des exports du SDK), copiées dans `agent/src/`.
+
+## Ce que la documentation ne dit pas (noté, pas inventé)
+
+- Versions : rien dans la doc. Épinglées au premier essai : `@microsoft/teams.apps` / `teams.api` / `teams.cards` 2.2.2, `@modelcontextprotocol/sdk` 1.32.2, Node 22 dans les images.
+- La doc Learn envoie `appInfo` dans `ui/initialize`, la spec MCP Apps 2026-01-26 montre `clientInfo` : les widgets envoient les deux.
+- Version du manifeste Teams requise pour les widgets : non précisée. Manifeste 1.19 utilisé ; à ajuster si Teams refuse.
+- Activation tenant : la doc dit seulement que les administrateurs peuvent désactiver les bots qui envoient des widgets. À vérifier sur le tenant de démo.
+- Forme exacte de `ui/notifications/tool-result` envoyée par Teams à partir de `toolOutput` : non décrite ; le widget accepte le `CallToolResult` standard et a le repli ci-dessus.

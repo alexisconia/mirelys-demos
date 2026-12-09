@@ -1,0 +1,164 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import {
+  findHotel,
+  fmt,
+  getOccupancy,
+  getRevenueReport,
+  occupancyText,
+  parseDiscount,
+  parseWeek,
+  publishOffer,
+  simulateOffer,
+} from "./logic.js";
+
+export const MCP_APP_MIME_TYPE = "text/html;profile=mcp-app";
+export const OCCUPANCY_URI = "ui://mirelys/occupancy";
+export const REPORT_URI = "ui://mirelys/revenue-report";
+
+const WIDGETS_DIR = process.env.WIDGETS_DIR ?? resolve(process.cwd(), "widgets");
+
+/** Lit le HTML d'un widget à chaque lecture (pratique en dev, négligeable en coût). */
+export function widgetHtml(file: string): string {
+  return readFileSync(resolve(WIDGETS_DIR, file), "utf8");
+}
+
+function ok(text: string, structuredContent: Record<string, unknown>): CallToolResult {
+  return { content: [{ type: "text", text }], structuredContent, isError: false };
+}
+
+function fail(text: string): CallToolResult {
+  return { content: [{ type: "text", text }], structuredContent: {}, isError: true };
+}
+
+/** Ne lève jamais : toute erreur devient isError: true avec un message lisible. */
+function safe<A>(fn: (args: A) => CallToolResult) {
+  return async (args: A): Promise<CallToolResult> => {
+    try {
+      return fn(args);
+    } catch (error) {
+      console.error("Outil en échec", error);
+      return fail("Erreur interne du serveur Mirelys. Réessayez.");
+    }
+  };
+}
+
+// Schémas permissifs : on valide nous-mêmes pour renvoyer un message lisible plutôt qu'une erreur de schéma.
+const weekArg = z.union([z.string(), z.number()]).optional().describe("Semaine ISO, par exemple 2026-W51 (semaine du 14 décembre 2026). Défaut : 2026-W51.");
+const hotelArg = z.string().describe("Identifiant ou nom de l'hôtel, par exemple coast-cassis.");
+const discountArg = z.union([z.number(), z.string()]).describe("Remise en %, entre 0 et 30.");
+
+export function createServer(): McpServer {
+  const server = new McpServer(
+    { name: "mirelys-ops-mcp", version: "1.0.0", title: "Mirelys Exploitation (démo fictive)" },
+    { capabilities: { resources: {}, tools: {} } },
+  );
+
+  server.registerTool(
+    "get_occupancy",
+    {
+      title: "Occupation des hôtels Mirelys",
+      description: "Taux d'occupation par hôtel pour une semaine donnée, avec l'écart à la semaine précédente.",
+      inputSchema: { week: weekArg },
+      _meta: { ui: { resourceUri: OCCUPANCY_URI, visibility: ["model", "app"] } },
+    },
+    safe(({ week }: { week?: string | number }) => {
+      const w = parseWeek(week);
+      if (!w.ok) return fail(w.error);
+      const data = getOccupancy(w.value);
+      return ok(occupancyText(data), { ...data });
+    }),
+  );
+
+  server.registerTool(
+    "simulate_offer",
+    {
+      title: "Simuler une offre",
+      description: "Recalcule l'occupation projetée d'un hôtel avec une remise. Aucun effet. Réservé au widget.",
+      inputSchema: { hotel: hotelArg, discountPct: discountArg, week: weekArg },
+      _meta: { ui: { visibility: ["app"] } },
+    },
+    safe(({ hotel, discountPct, week }: { hotel: string; discountPct: number | string; week?: string | number }) => {
+      const w = parseWeek(week);
+      if (!w.ok) return fail(w.error);
+      const h = findHotel(hotel);
+      if (!h.ok) return fail(h.error);
+      const d = parseDiscount(discountPct);
+      if (!d.ok) return fail(d.error);
+      const sim = simulateOffer(w.value, h.value.id, d.value);
+      return ok(
+        `${h.value.name} avec ${fmt(d.value)} % de remise : occupation projetée ${fmt(sim.projectedOccupancy)} % (au lieu de ${sim.baseOccupancy} %), indice de revenu ${sim.revenueIndex}.`,
+        { ...sim },
+      );
+    }),
+  );
+
+  server.registerTool(
+    "publish_offer",
+    {
+      title: "Publier une offre",
+      description: "Publie l'offre (simulée) d'un hôtel et renvoie son identifiant. Action sensible, réservée au widget après confirmation.",
+      inputSchema: { hotel: hotelArg, discountPct: discountArg, week: weekArg },
+      _meta: { ui: { visibility: ["app"] } },
+    },
+    safe(({ hotel, discountPct, week }: { hotel: string; discountPct: number | string; week?: string | number }) => {
+      const w = parseWeek(week);
+      if (!w.ok) return fail(w.error);
+      const h = findHotel(hotel);
+      if (!h.ok) return fail(h.error);
+      const d = parseDiscount(discountPct);
+      if (!d.ok) return fail(d.error);
+      if (d.value === 0) return fail("Choisissez une remise supérieure à 0 % avant de publier.");
+      const offer = publishOffer(w.value, h.value.id, d.value);
+      return ok(`Offre ${offer.offerId} publiée (simulation) : ${h.value.name}, ${fmt(d.value)} % de remise, ${offer.label}.`, { ...offer });
+    }),
+  );
+
+  server.registerTool(
+    "get_revenue_report",
+    {
+      title: "Rapport de revenu Mirelys",
+      description: "Rapport de revenu hebdomadaire : revenu total, occupation, écart au budget, détail par hôtel.",
+      inputSchema: { week: weekArg },
+      _meta: { ui: { resourceUri: REPORT_URI, visibility: ["model", "app"] } },
+    },
+    safe(({ week }: { week?: string | number }) => {
+      const w = parseWeek(week);
+      if (!w.ok) return fail(w.error);
+      const r = getRevenueReport(w.value);
+      if (!r.ok) return fail(r.error);
+      const v = r.value;
+      return ok(
+        `Revenu ${v.label} (${v.week}) : ${v.revenue} k€, occupation ${v.occupancy} %, écart au budget ${fmt(v.gapPct)} %.`,
+        { ...v },
+      );
+    }),
+  );
+
+  for (const [name, uri, file, title] of [
+    ["occupancy-widget", OCCUPANCY_URI, "occupancy.html", "Widget occupation"],
+    ["revenue-report-widget", REPORT_URI, "revenue-report.html", "Widget rapport de revenu"],
+  ] as const) {
+    server.registerResource(
+      name,
+      uri,
+      { title, mimeType: MCP_APP_MIME_TYPE },
+      async () => ({
+        contents: [
+          {
+            uri,
+            mimeType: MCP_APP_MIME_TYPE,
+            text: widgetHtml(file),
+            // Tout est inline : aucune origine externe autorisée.
+            _meta: { ui: { csp: { connectDomains: [], resourceDomains: [], frameDomains: [], baseUriDomains: [] }, prefersBorder: true } },
+          },
+        ],
+      }),
+    );
+  }
+
+  return server;
+}

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rapport de revenu Mirelys</title>
+    <style>
+      :root { --nuit: #182842; --or: #c8a968; --ivoire: #f5efe3; --texte: #3d3a35; --pierre: #6b645a; --coast: #3f7c7a; --signature: #9c7a3d; --alerte: #b4472b; --ok: #2f6b3a; }
+      html, body { margin: 0; background: #fff; }
+      #widget-root { display: flow-root; font-family: "Segoe UI", system-ui, sans-serif; font-size: 15px; color: var(--texte); padding: 14px 16px 16px; }
+      .marque { font-family: Georgia, serif; font-style: italic; color: var(--signature); font-size: 14px; }
+      h1 { font-family: Georgia, serif; font-weight: normal; color: var(--nuit); font-size: 20px; margin: 2px 0 12px; }
+      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+      .kpi { background: var(--ivoire); border-radius: 8px; padding: 10px 14px; }
+      .lib { font-size: 13px; color: var(--pierre); }
+      .val { font-family: Georgia, serif; font-size: 26px; color: var(--nuit); font-variant-numeric: tabular-nums; }
+      .val.neg { color: var(--alerte); } .val.pos { color: var(--ok); }
+      table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+      th { text-align: left; font-weight: 600; color: var(--pierre); font-size: 13px; padding: 4px 6px; border-bottom: 1px solid #e4dccb; }
+      td { padding: 6px; vertical-align: middle; font-variant-numeric: tabular-nums; }
+      td.num, th.num { text-align: right; }
+      .piste { height: 14px; background: var(--ivoire); border-radius: 3px; position: relative; min-width: 80px; }
+      .barre { position: absolute; inset: 0 auto 0 0; background: var(--coast); border-radius: 3px; }
+      .budget { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--nuit); }
+      .neg { color: var(--alerte); } .pos { color: var(--ok); }
+      .pied { margin-top: 10px; font-size: 12px; color: var(--pierre); }
+      .erreur { color: var(--alerte); } .erreur:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="widget-root"><p class="lib">Chargement du rapport…</p></div>
+    <script>
+      "use strict";
+      let n = 0; const pending = new Map(); let connected = false; let toolInput = {}; let data = null;
+      const post = (m) => window.parent.postMessage({ jsonrpc: "2.0", ...m }, "*");
+      const read = (d) => { if (typeof d === "string") { try { return JSON.parse(d); } catch { return; } } return d && typeof d === "object" ? d : undefined; };
+      function req(method, params) {
+        const id = "rapport-" + (++n);
+        return new Promise((resolve, reject) => {
+          const t = setTimeout(() => { pending.delete(id); reject(new Error("Délai dépassé.")); }, 15000);
+          pending.set(id, { resolve, reject, t }); post({ id, method, params });
+        });
+      }
+      window.addEventListener("message", (e) => {
+        if (e.source !== window.parent) return;
+        const m = read(e.data); if (!m || m.jsonrpc !== "2.0") return;
+        if (m.id !== undefined && !m.method && pending.has(m.id)) {
+          const p = pending.get(m.id); pending.delete(m.id); clearTimeout(p.t);
+          m.error ? p.reject(new Error("Erreur " + m.error.code)) : p.resolve(m.result ?? {}); return;
+        }
+        if (m.method === "ui/notifications/tool-input") toolInput = m.params?.arguments ?? {};
+        if (m.method === "ui/notifications/tool-result") receive(m.params);
+        if (m.method === "ui/resource-teardown" && m.id !== undefined) post({ id: m.id, result: {} });
+      });
+      const root = document.getElementById("widget-root");
+      let last;
+      new ResizeObserver(() => {
+        if (!connected) return;
+        const height = root.getBoundingClientRect().height;
+        if (height === last && window.innerHeight >= height) return;
+        last = height; post({ method: "ui/notifications/size-changed", params: { height } });
+      }).observe(root);
+      const fr = (x) => String(x).replace(".", ",");
+      const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + fr(Math.abs(x));
+      function receive(r) {
+        if (!r) return;
+        if (r.isError) { root.innerHTML = ""; const p = document.createElement("p"); p.className = "erreur"; p.textContent = r.content?.[0]?.text ?? "Rapport indisponible."; root.append(p); return; }
+        if (r.structuredContent?.hotels) { data = r.structuredContent; render(); }
+      }
+      function render() {
+        const max = Math.max(...data.hotels.map((h) => Math.max(h.revenue, h.budget))) * 1.1;
+        const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+        root.innerHTML =
+          '<div class="marque">Mirelys Hotels &amp; Resorts</div>' +
+          "<h1>Rapport de revenu, " + esc(data.label) + " (" + esc(data.week) + ")</h1>" +
+          '<div class="kpis">' +
+          '<div class="kpi"><div class="lib">Revenu</div><div class="val">' + fr(data.revenue) + " k€</div></div>" +
+          '<div class="kpi"><div class="lib">Occupation</div><div class="val">' + fr(data.occupancy) + " %</div></div>" +
+          '<div class="kpi"><div class="lib">Écart au budget</div><div class="val ' + (data.gapPct < 0 ? "neg" : "pos") + '">' + sign(data.gapPct) + " %</div></div>" +
+          "</div>" +
+          '<table><thead><tr><th>Hôtel</th><th>Revenu vs budget</th><th class="num">Revenu</th><th class="num">Écart</th></tr></thead><tbody>' +
+          data.hotels.map((h) =>
+            "<tr><td>" + esc(h.name) + '</td><td><div class="piste" role="img" aria-label="' + esc(h.name) + " : " + fr(h.revenue) + " k€, budget " + fr(h.budget) + ' k€">' +
+            '<div class="barre" style="width:' + (h.revenue / max) * 100 + '%"></div><div class="budget" style="left:' + (h.budget / max) * 100 + '%"></div></div></td>' +
+            '<td class="num">' + fr(h.revenue) + ' k€</td><td class="num ' + (h.gapPct < 0 ? "neg" : "pos") + '">' + sign(h.gapPct) + " %</td></tr>").join("") +
+          "</tbody></table>" +
+          '<div class="pied">Trait vertical : budget. Données fictives, générées par le serveur MCP Mirelys.</div>';
+      }
+      req("ui/initialize", {
+        protocolVersion: "2026-01-26",
+        appInfo: { name: "Rapport de revenu Mirelys", version: "1.0.0" },
+        clientInfo: { name: "Rapport de revenu Mirelys", version: "1.0.0" },
+        appCapabilities: {},
+      }).then(() => {
+        post({ method: "ui/notifications/initialized", params: {} });
+        connected = true;
+        setTimeout(async () => {
+          if (data) return;
+          try { receive(await req("tools/call", { name: "get_revenue_report", arguments: { week: toolInput.week ?? "2026-W51" } })); }
+          catch (e) { root.textContent = "Rapport indisponible : " + e.message; }
+        }, 1500);
+      }, () => { root.textContent = "Ce widget n'a pas pu se connecter à Teams."; });
+    </script>
+  </body>
+</html>
