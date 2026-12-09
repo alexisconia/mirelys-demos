@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "id": "${BOT_ID}",
   "developer": {
-    "name": "Mirelys Hotels & Resorts (démo fictive)",
+    "name": "Mirelys (démo fictive)",
     "websiteUrl": "https://example.com/mirelys",
     "privacyUrl": "https://example.com/mirelys/privacy",
     "termsOfUseUrl": "https://example.com/mirelys/terms"
