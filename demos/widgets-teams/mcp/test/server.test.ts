@@ -44,6 +44,26 @@ test("outils déclarés avec visibilité et ressource ui://", async () => {
   assert.equal((byName.get_revenue_report._meta as any).ui.resourceUri, REPORT_URI);
 });
 
+test("tools/list : un seul type par paramètre, sans $schema ni execution", async () => {
+  const client = await connect();
+  const { tools } = await client.listTools();
+  for (const t of tools) {
+    const raw = t as Record<string, any>;
+    assert.equal(raw.execution, undefined, t.name);
+    assert.equal(raw.inputSchema.$schema, undefined, t.name);
+    for (const [k, p] of Object.entries(raw.inputSchema.properties ?? {})) {
+      assert.equal(typeof (p as any).type, "string", t.name + "." + k);
+    }
+  }
+});
+
+test("arguments tolérants : nombre pour la semaine, texte pour la remise", async () => {
+  const client = await connect();
+  assert.equal((await call(client, "get_occupancy", { week: 51 })).isError, false);
+  const r = await call(client, "simulate_offer", { hotel: "coast-cassis", discountPct: "15" });
+  assert.equal((r.structuredContent as any).projectedOccupancy, 66);
+});
+
 test("get_occupancy renvoie content, structuredContent et isError", async () => {
   const client = await connect();
   const r = await call(client, "get_occupancy", { week: "2026-W51" });

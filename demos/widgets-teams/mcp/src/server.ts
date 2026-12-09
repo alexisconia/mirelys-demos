@@ -51,9 +51,11 @@ function safe<A>(fn: (args: A) => CallToolResult) {
 }
 
 // Schémas permissifs : on valide nous-mêmes pour renvoyer un message lisible plutôt qu'une erreur de schéma.
-const weekArg = z.union([z.string(), z.number()]).optional().describe("Semaine ISO, par exemple 2026-W51 (semaine du 14 décembre 2026). Défaut : 2026-W51.");
+// Un seul type JSON par paramètre : les tableaux de types ("string" | "number") sont mal
+// pris en charge par les hôtes (Copilot ignorait les outils). z.coerce garde la tolérance.
+const weekArg = z.coerce.string().optional().describe("Semaine ISO, par exemple 2026-W51 (semaine du 14 décembre 2026). Défaut : 2026-W51.");
 const hotelArg = z.string().describe("Identifiant ou nom de l'hôtel, par exemple coast-cassis.");
-const discountArg = z.union([z.number(), z.string()]).describe("Remise en %, entre 0 et 30.");
+const discountArg = z.coerce.number().describe("Remise en %, entre 0 et 30.");
 
 export function createServer(): McpServer {
   const server = new McpServer(
@@ -207,5 +209,33 @@ export function createServer(): McpServer {
     );
   }
 
+  simplifyToolList(server);
   return server;
+}
+
+/**
+ * Retire de tools/list les champs que certains hôtes refusent ($schema, execution).
+ * Le SDK n'offre pas d'option pour cela : on enveloppe son gestionnaire tools/list.
+ */
+function simplifyToolList(server: McpServer) {
+  const handlers = (server.server as unknown as { _requestHandlers?: Map<string, (...a: unknown[]) => Promise<unknown>> })._requestHandlers;
+  const original = handlers?.get("tools/list");
+  if (!handlers || !original) return;
+  handlers.set("tools/list", async (...a: unknown[]) => {
+    const result = (await original(...a)) as { tools: Record<string, unknown>[] };
+    return {
+      ...result,
+      tools: result.tools.map(({ execution: _execution, ...tool }) => {
+        const clean = { ...tool } as Record<string, unknown>;
+        for (const key of ["inputSchema", "outputSchema"]) {
+          const schema = clean[key] as Record<string, unknown> | undefined;
+          if (schema) {
+            const { $schema: _s, ...rest } = schema;
+            clean[key] = rest;
+          }
+        }
+        return clean;
+      }),
+    };
+  });
 }
