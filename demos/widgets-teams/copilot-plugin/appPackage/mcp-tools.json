@@ -3,7 +3,7 @@
     {
       "name": "get_occupancy",
       "title": "Occupation des hôtels Mirelys",
-      "description": "Taux d'occupation par hôtel pour une semaine donnée, avec l'écart à la semaine précédente.",
+      "description": "Affiche le tableau de bord interactif d'occupation (carte, barres, simulation d'offre). Use this function only when the user explicitly asks to see, show, display, compare visually, open the dashboard or simulate an offer (« montre », « affiche », « tableau de bord », « simuler »). For a simple question, use get_occupancy_summary instead.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -19,6 +19,34 @@
           "visibility": [
             "model",
             "app"
+          ]
+        }
+      }
+    },
+    {
+      "name": "get_occupancy_summary",
+      "title": "Occupation (réponse texte)",
+      "description": "Taux d'occupation d'une semaine en texte, sans widget : tous les hôtels, ou un seul si hotel est précisé. Use this function by default for any simple question about occupancy or « taux de remplissage » (« quel est le taux… », « combien… », « comment est l'occupation… »). Do not use it when the user asks to see, show or display a dashboard: use get_occupancy then.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "description": "Semaine ISO, par exemple 2026-W51 (semaine du 14 décembre 2026). Défaut : 2026-W51.",
+            "type": "string"
+          },
+          "hotel": {
+            "type": "string",
+            "description": "Identifiant ou nom de l'hôtel, par exemple coast-cassis."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "_meta": {
+        "ui": {
+          "visibility": [
+            "model"
           ]
         }
       }

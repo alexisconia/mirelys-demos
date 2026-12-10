@@ -80,6 +80,15 @@ wiqd plugin validate --mode package --package-file appPackage/build/appPackage.l
 
 État au 10 décembre : validation source et validation du paquet par le service Microsoft 365 réussies (0 erreur, 0 avertissement), plugin provisionné en portée personnelle. Le paquet hors ligne (`--offline`) ne prend pas en charge l'agent : il faut provisionner. Partage : `wiqd plugin share` ; catalogue de l'organisation : `wiqd plugin publish` (approbation administrateur).
 
+### Scénario Copilot : du texte au widget
+
+1. « Quel est le taux d'occupation de Coast Cassis la semaine du 15 décembre ? » : réponse **texte seul** (outil `get_occupancy_summary`, sans widget).
+2. « Montre-moi l'occupation de tous les hôtels la semaine du 15 décembre » : **widget** (outil `get_occupancy`), puis optimiseur, courbe, publication.
+3. « Prépare le point de revenu de la semaine 51 pour le comité de direction » : widget du rapport + synthèse rédigée par la skill.
+4. « Rédige l'annonce de l'offre de -15 % sur Coast Cassis pour les équipes et les clients » : texte seul, skill multilingue.
+
+Le choix entre texte et widget est fait par Copilot à partir des descriptions d'outils et des instructions : probable, pas garanti. Les quatre phrases sont aussi les suggestions de l'agent.
+
 Si le contrat `mcp-tools.json` change côté serveur, le recapturer (voir l'historique git) puis reprovisionner.
 
 ## Essayer en local (sans Teams)

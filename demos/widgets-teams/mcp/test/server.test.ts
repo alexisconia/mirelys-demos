@@ -41,6 +41,7 @@ test("outils déclarés avec visibilité et ressource ui://", async () => {
   assert.deepEqual((byName.simulate_offer._meta as any).ui.visibility, ["app"]);
   assert.deepEqual((byName.publish_offer._meta as any).ui.visibility, ["app"]);
   assert.deepEqual((byName.optimize_offer._meta as any).ui.visibility, ["app"]);
+  assert.equal((byName.get_occupancy_summary._meta as any).ui.resourceUri, undefined);
   assert.equal((byName.get_revenue_report._meta as any).ui.resourceUri, REPORT_URI);
 });
 
@@ -155,4 +156,13 @@ test("optimize_portfolio : Cassis en priorité, potentiel total", async () => {
   assert.ok(s.totalDeltaK > 13.4);
   const w52 = await call(client, "optimize_portfolio", { week: "2026-W52" });
   assert.equal((w52.structuredContent as any).totalDeltaK, null);
+});
+
+test("get_occupancy_summary : réponse texte, sans widget", async () => {
+  const client = await connect();
+  const one = await call(client, "get_occupancy_summary", { week: "15 décembre", hotel: "Cassis" });
+  assert.equal(one.isError, false);
+  assert.equal((one.content[0] as any).text, "Coast Cassis : 48 % d'occupation semaine du 14 décembre (-5 points par rapport à la semaine précédente). Moyenne du groupe : 71,3 %.");
+  const all = await call(client, "get_occupancy_summary", {});
+  assert.match((all.content[0] as any).text, /Point faible : Coast Cassis/);
 });

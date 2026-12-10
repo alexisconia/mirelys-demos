@@ -67,7 +67,7 @@ export function createServer(): McpServer {
     "get_occupancy",
     {
       title: "Occupation des hôtels Mirelys",
-      description: "Taux d'occupation par hôtel pour une semaine donnée, avec l'écart à la semaine précédente.",
+      description: "Affiche le tableau de bord interactif d'occupation (carte, barres, simulation d'offre). Use this function only when the user explicitly asks to see, show, display, compare visually, open the dashboard or simulate an offer (« montre », « affiche », « tableau de bord », « simuler »). For a simple question, use get_occupancy_summary instead.",
       inputSchema: { week: weekArg },
       _meta: { ui: { resourceUri: OCCUPANCY_URI, visibility: ["model", "app"] } },
     },
@@ -76,6 +76,35 @@ export function createServer(): McpServer {
       if (!w.ok) return fail(w.error);
       const data = getOccupancy(w.value);
       return ok(occupancyText(data), { ...data });
+    }),
+  );
+
+  // Réponse simple, sans widget : premier temps de la démo dans Copilot.
+  server.registerTool(
+    "get_occupancy_summary",
+    {
+      title: "Occupation (réponse texte)",
+      description:
+        "Taux d'occupation d'une semaine en texte, sans widget : tous les hôtels, ou un seul si hotel est précisé. Use this function by default for any simple question about occupancy or « taux de remplissage » (« quel est le taux… », « combien… », « comment est l'occupation… »). Do not use it when the user asks to see, show or display a dashboard: use get_occupancy then.",
+      inputSchema: { week: weekArg, hotel: hotelArg.optional() },
+      annotations: { readOnlyHint: true },
+      _meta: { ui: { visibility: ["model"] } },
+    },
+    safe(({ week, hotel }: { week?: string; hotel?: string }) => {
+      const w = parseWeek(week);
+      if (!w.ok) return fail(w.error);
+      const data = getOccupancy(w.value);
+      if (hotel) {
+        const h = findHotel(hotel);
+        if (!h.ok) return fail(h.error);
+        const x = data.hotels.find((y) => y.id === h.value.id)!;
+        const delta = x.delta === null ? "" : ` (${x.delta > 0 ? "+" : ""}${x.delta} point${Math.abs(x.delta) > 1 ? "s" : ""} par rapport à la semaine précédente)`;
+        return ok(
+          `${x.name} : ${fmt(x.occupancy)} % d'occupation ${data.label}${delta}. Moyenne du groupe : ${fmt(data.average)} %.`,
+          { week: data.week, label: data.label, hotel: x, average: data.average },
+        );
+      }
+      return ok(occupancyText(data), { week: data.week, label: data.label, average: data.average, hotels: data.hotels.map(({ id, name, occupancy, delta }) => ({ id, name, occupancy, delta })) });
     }),
   );
 

@@ -15,8 +15,8 @@ Méthode de la direction des opérations Mirelys Hotels & Resorts pour décider 
 
 ## Comment faire
 
-1. Appelle l'outil `get_occupancy` avec la semaine demandée. Passe une date (2026-12-15) ou une semaine ISO (2026-W51). Sans précision, utilise 2026-W51 (semaine du 14 décembre 2026).
-2. Le widget affiche la carte, les barres et l'optimiseur. Dans ta réponse, reste court : cite l'hôtel le plus faible avec son taux et son écart à la semaine précédente, puis la moyenne du groupe.
+1. Pour une question simple, appelle `get_occupancy_summary` et réponds en texte. N'appelle `get_occupancy` (tableau de bord interactif) que si l'utilisateur demande à voir, afficher, comparer ou simuler. Passe une date (2026-12-15) ou une semaine ISO (2026-W51). Sans précision, utilise 2026-W51 (semaine du 14 décembre 2026).
+2. Avec le tableau de bord, le widget affiche la carte, les barres et l'optimiseur. Dans ta réponse, reste court : cite l'hôtel le plus faible avec son taux et son écart à la semaine précédente, puis la moyenne du groupe.
 3. Invite l'utilisateur à toucher l'hôtel dans le widget, ou à cliquer sur « Agrandir » pour voir l'optimiseur de portefeuille. La courbe revenu / remise se calcule dans le widget, sans nouvel échange avec toi.
 4. Si l'utilisateur te demande directement une recommandation chiffrée, donne la remise optimale et le gain estimé tels que le widget ou les outils les ont renvoyés. Pour Coast Cassis en semaine 51 : 15 %, occupation 48 % → 66 %, indice de revenu 117, environ +13,4 k€.
 5. Rappelle l'hypothèse fictive du modèle : +1,2 point d'occupation par point de remise jusqu'à 15 %, +0,4 au-delà.
