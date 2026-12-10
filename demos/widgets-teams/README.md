@@ -125,7 +125,7 @@ Tests : `npm test` dans `mcp/` et dans `agent/` (le test de l'agent démarre le 
 
 L'app Teams « **Mirelys Exploitation Center** » (version 1.0.1) a deux onglets : **Tableau de bord** (l'« app existante », servie par le serveur MCP sur `/dashboard`) et **Conversation** (l'Agent Exploitation).
 
-**Acte 0, l'app existante.** Ouvrir l'app : le tableau de bord classique (indicateurs, tableau des hôtels, semaines, « Offres actives » vide). Message : Mirelys a déjà son app de suivi dans Teams.
+**Acte 0, l'app existante.** Ouvrir l'app : le tableau de bord interactif (5 indicateurs avec mini-courbe, carte de France à anneaux d'occupation, courbes S50 à S52 avec seuil 60 %, revenu et budget par hôtel, fiche « Point faible de la semaine » sur Cassis, « Offres actives » vide). Survoler les courbes (détail par semaine), cliquer la légende pour masquer un hôtel, toucher un hôtel sur la carte ou les barres pour le sélectionner. Le tableau des données reste dans « Voir les données en tableau ». Message : Mirelys a déjà son app de suivi dans Teams.
 
 **Acte 1, l'agent dans la même app.** Onglet Conversation :
 
@@ -138,7 +138,7 @@ L'app Teams « **Mirelys Exploitation Center** » (version 1.0.1) a deux onglets
 6. « Publier l'offre » → « Action sensible » → « Confirmer » : l'affiche de l'offre défile en FR / EN / ES / IT / DE.
 7. « 📣 Annoncer aux équipes » : le widget poste un message dans la conversation (`ui/message`) et l'agent répond avec le brouillon d'annonce.
 
-**Acte 2, retour à l'app existante.** Onglet Tableau de bord : notification « Nouvelle offre publiée par l'agent », Cassis « 48 % → 66 % » avec l'étiquette de l'offre, « Offres actives » et indicateurs mis à jour (rafraîchissement toutes les 5 s). Message : l'agent agit dans le système existant.
+**Acte 2, retour à l'app existante.** Onglet Tableau de bord : notification « Nouvelle offre publiée par l'agent », Cassis sélectionné automatiquement : anneau de la carte à 66 %, projection en pointillés sur la courbe (48 % → 66 %), jauge « → 66 % projeté avec l'offre », « Offres actives » et indicateurs mis à jour (occupation projetée 75,8 %, gain estimé +13,4 k€) (rafraîchissement toutes les 5 s). Message : l'agent agit dans le système existant.
 
 **Acte 3, Copilot.** Basculer sur Microsoft 365 Copilot avec le plugin (voir « Scénario Copilot » plus bas).
 

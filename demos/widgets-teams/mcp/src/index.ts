@@ -148,6 +148,11 @@ app.get("/api/dashboard", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.json({
     occupancy: getOccupancy(w.value),
+    // Tendance sur toutes les semaines disponibles (courbes du tableau de bord).
+    trend: getOccupancy(w.value).availableWeeks.map(({ week, label }) => {
+      const o = getOccupancy(week);
+      return { week, label, average: o.average, hotels: Object.fromEntries(o.hotels.map((h) => [h.id, h.occupancy])) };
+    }),
     revenue: revenue.ok ? revenue.value : null,
     offers: listOffers(w.value),
     serverTime: new Date().toISOString(),

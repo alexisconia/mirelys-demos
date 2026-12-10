@@ -6,166 +6,451 @@
     <title>Mirelys Exploitation Center · Tableau de bord</title>
     <style>
       :root {
-        --nuit: #182842; --or: #c8a968; --or-clair: #e6d6ae; --ivoire: #f5efe3; --texte: #3d3a35;
-        --pierre: #6b645a; --coast: #3f7c7a; --signature: #9c7a3d; --alerte: #b4472b; --ok: #2f6b3a;
-        --fond: #f7f5f0; --carte: #ffffff; --ligne: #e4dccb;
+        --nuit: #182842; --or: #c8a968; --or-clair: #e6d6ae; --ivoire: #f5efe3; --texte: #2f2c28;
+        --pierre: #6b645a; --alerte: #b4472b; --ok: #2f6b3a; --fond: #f7f5f0; --carte: #ffffff; --ligne: #e7e0d2;
+        --grille: #eee8dc;
+        /* Identité des hôtels : palette validée (dataviz validate_palette, mode clair, toutes vérifications OK). */
+        --h-biarritz: #00897B; --h-labaule: #C27C12; --h-nice: #4169D6; --h-cassis: #A8449A;
       }
       * { box-sizing: border-box; }
       html, body { margin: 0; background: var(--fond); color: var(--texte); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 14px; }
-      .barre-app { background: var(--nuit); color: #fff; padding: 12px 24px; display: flex; align-items: center; gap: 16px; }
-      .barre-app .logo { font-family: Georgia, serif; font-style: italic; color: var(--or); font-size: 18px; }
-      .barre-app .app { font-size: 15px; opacity: .95; }
-      .barre-app .maj { margin-left: auto; font-size: 12px; opacity: .75; }
-      main { padding: 20px 24px 28px; max-width: 1280px; }
-      .entete { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-      h1 { font-family: Georgia, serif; font-weight: normal; color: var(--nuit); font-size: 24px; margin: 0; }
-      .sous-titre { color: var(--pierre); margin-top: 4px; }
-      .semaines { display: flex; gap: 6px; }
-      .semaines button { font: inherit; border: 1px solid var(--ligne); background: var(--carte); color: var(--nuit); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
-      .semaines button[aria-pressed="true"] { background: var(--nuit); border-color: var(--nuit); color: #fff; }
-      .semaines button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
-      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
-      .kpi { background: var(--carte); border: 1px solid var(--ligne); border-radius: 8px; padding: 14px 16px; }
-      .kpi .lib { color: var(--pierre); font-size: 13px; }
-      .kpi .val { font-family: Georgia, serif; font-size: 28px; color: var(--nuit); margin-top: 4px; font-variant-numeric: tabular-nums; }
-      .kpi .val.neg { color: var(--alerte); } .kpi .val.pos { color: var(--ok); }
-      .kpi .note { font-size: 12px; color: var(--pierre); margin-top: 2px; }
-      .grille { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
-      @media (max-width: 900px) { .grille { grid-template-columns: 1fr; } }
-      section.bloc { background: var(--carte); border: 1px solid var(--ligne); border-radius: 8px; padding: 14px 16px; }
-      h2 { font-size: 15px; color: var(--nuit); margin: 0 0 10px; font-weight: 600; }
-      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-      th { text-align: left; color: var(--pierre); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; padding: 6px 8px; border-bottom: 1px solid var(--ligne); }
-      td { padding: 10px 8px; border-bottom: 1px solid #f0ebe0; vertical-align: middle; }
-      td.num, th.num { text-align: right; }
-      tr.nouvelle { animation: eclat 2.4s ease; }
-      @keyframes eclat { 0%, 30% { background: #fbf3dd; } 100% { background: transparent; } }
-      .hotel { font-weight: 600; color: var(--nuit); }
-      .marque { font-size: 12px; color: var(--pierre); }
-      .piste { position: relative; height: 10px; background: var(--ivoire); border-radius: 5px; min-width: 120px; overflow: hidden; }
-      .piste span { position: absolute; inset: 0 auto 0 0; border-radius: 5px; transition: width .6s ease; }
-      .piste .proj { background: repeating-linear-gradient(45deg, var(--or), var(--or) 4px, var(--or-clair) 4px, var(--or-clair) 8px); }
+      main { padding: 18px 22px 24px; max-width: 1480px; margin: 0 auto; }
+      .entete { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+      .marque { font-family: Georgia, serif; font-style: italic; color: #8a6d35; font-size: 14px; }
+      h1 { font-family: Georgia, serif; font-weight: normal; color: var(--nuit); font-size: 24px; margin: 2px 0 0; }
+      .sous-titre { color: var(--pierre); margin-top: 2px; font-size: 13px; }
+      .outils { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .maj { font-size: 12px; color: var(--pierre); display: flex; align-items: center; gap: 6px; }
+      .maj::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(47,107,58,.5); animation: pouls 2s infinite; }
+      @keyframes pouls { 70% { box-shadow: 0 0 0 7px rgba(47,107,58,0); } 100% { box-shadow: 0 0 0 0 rgba(47,107,58,0); } }
+      .segment { display: inline-flex; background: var(--carte); border: 1px solid var(--ligne); border-radius: 8px; padding: 3px; }
+      .segment button { font: inherit; font-size: 13px; border: 0; background: transparent; color: var(--nuit); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+      .segment button[aria-pressed="true"] { background: var(--nuit); color: #fff; }
+      button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+
+      .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+      @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .kpi { background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 8px; }
+      .kpi .lib { grid-column: 1 / -1; color: var(--pierre); font-size: 12px; }
+      .kpi .val { font-family: Georgia, serif; font-size: 28px; color: var(--nuit); font-variant-numeric: tabular-nums; line-height: 1.1; }
+      .kpi .note { grid-column: 1 / -1; font-size: 12px; color: var(--pierre); }
+      .kpi .note .neg { color: var(--alerte); } .kpi .note .pos { color: var(--ok); }
+      .kpi svg { width: 84px; height: 30px; overflow: visible; }
+
+      .grille { display: grid; gap: 14px; margin-top: 14px; }
+      .g2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+      .g3 { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); }
+      @media (max-width: 1100px) { .g2, .g3 { grid-template-columns: 1fr; } }
+      section.bloc { background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; padding: 14px 16px; min-width: 0; position: relative; }
+      h2 { font-size: 14px; color: var(--nuit); margin: 0 0 2px; font-weight: 600; }
+      .aide { font-size: 12px; color: var(--pierre); margin: 0 0 8px; }
+
+      /* Carte */
+      .carte svg { width: 100%; height: auto; display: block; max-height: 360px; }
+      .pays { fill: var(--ivoire); stroke: #d8cdb6; stroke-width: .7; }
+      .mer { fill: none; stroke: #e3ecea; stroke-width: 5; stroke-linejoin: round; }
+      .pin { cursor: pointer; }
+      .pin .fond-anneau { fill: #fff; stroke: var(--grille); }
+      .pin .anneau { fill: none; stroke-linecap: round; transition: stroke-dasharray .7s ease; }
+      .pin .coeur { stroke: #fff; stroke-width: .8; }
+      .pin text { font-size: 5.4px; fill: var(--texte); font-family: "Segoe UI", system-ui, sans-serif; pointer-events: none; }
+      .pin text.val { font-weight: 700; font-size: 4.4px; }
+      .pin.estompe { opacity: .4; }
+      .pin .halo { fill: none; stroke-width: .8; transform-box: fill-box; transform-origin: center; animation: onde 2s ease-out infinite; }
+      @keyframes onde { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
+
+      /* Graphiques */
+      .graph svg { width: 100%; height: auto; display: block; overflow: visible; }
+      .axe { stroke: var(--ligne); stroke-width: 1; }
+      .grid { stroke: var(--grille); stroke-width: 1; }
+      .lib-axe { font-size: 11px; fill: var(--pierre); font-family: "Segoe UI", system-ui, sans-serif; }
+      .serie { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; transition: opacity .2s; }
+      .serie.proj { stroke-dasharray: 4 4; }
+      .point { stroke: #fff; stroke-width: 2; transition: opacity .2s; }
+      .estompe { opacity: .3; }
+      .etiq-fin { font-size: 11px; fill: var(--texte); font-family: "Segoe UI", system-ui, sans-serif; }
+      .bande-sem { fill: #f6efe0; }
+      .crosshair { stroke: var(--pierre); stroke-width: 1; stroke-dasharray: 3 3; }
+      .barre { transition: width .6s ease, opacity .2s; cursor: pointer; }
+      .budget-trait { stroke: var(--nuit); stroke-width: 2; }
+      .legende { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 6px; padding: 0; list-style: none; }
+      .legende button { font: inherit; font-size: 12px; border: 1px solid transparent; background: none; color: var(--texte); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+      .legende button:hover { border-color: var(--ligne); }
+      .legende button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+      .pastille { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+      .tooltip { position: fixed; pointer-events: none; background: var(--nuit); color: #fff; font-size: 12px; padding: 8px 10px; border-radius: 6px; box-shadow: 0 6px 18px rgba(24,40,66,.25); opacity: 0; transition: opacity .12s; z-index: 10; min-width: 150px; }
+      .tooltip.visible { opacity: 1; }
+      .tooltip .t { font-weight: 600; margin-bottom: 4px; }
+      .tooltip .l { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+      .tooltip .l span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+
+      /* Fiche hôtel */
+      .fiche .nom { font-family: Georgia, serif; font-size: 20px; color: var(--nuit); display: flex; align-items: center; gap: 8px; }
+      .fiche .ville { color: var(--pierre); font-size: 12px; }
+      .jauge { position: relative; width: 140px; height: 80px; margin: 8px auto 0; }
+      .jauge svg { width: 140px; height: 80px; }
+      .jauge .chiffre { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-family: Georgia, serif; font-size: 22px; color: var(--nuit); }
+      .projection { text-align: center; font-size: 13px; color: var(--ok); margin-top: 2px; min-height: 18px; }
+      .faits { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; margin-top: 10px; font-size: 13px; }
+      .faits dt { color: var(--pierre); } .faits dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
       .neg { color: var(--alerte); } .pos { color: var(--ok); }
-      .etiquette { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #fbf3dd; color: #7a5a1c; border: 1px solid var(--or-clair); white-space: nowrap; }
-      .vide { color: var(--pierre); font-size: 13px; line-height: 1.5; }
-      .offre { border-left: 3px solid var(--or); padding: 8px 10px; margin-bottom: 10px; background: #fffbf2; border-radius: 0 6px 6px 0; }
-      .offre .ref { font-family: Consolas, monospace; font-size: 12px; color: var(--pierre); }
-      .offre .titre { font-weight: 600; color: var(--nuit); }
+      .statut { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #fbeee9; color: var(--alerte); }
+      .statut.ok { background: #edf5ee; color: var(--ok); }
+
+      /* Offres */
+      .offre { border-left: 3px solid var(--or); padding: 8px 10px; margin-bottom: 8px; background: #fffbf2; border-radius: 0 8px 8px 0; animation: arrivee .5s ease; }
+      @keyframes arrivee { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+      .offre .titre { font-weight: 600; color: var(--nuit); display: flex; align-items: center; gap: 6px; }
       .offre .det { font-size: 13px; }
-      .source { font-size: 12px; color: var(--pierre); margin-top: 4px; }
-      .toast { position: fixed; right: 20px; bottom: 20px; background: var(--nuit); color: #fff; padding: 12px 16px; border-radius: 8px; box-shadow: 0 8px 24px rgba(24,40,66,.3); max-width: 360px; transform: translateY(20px); opacity: 0; transition: all .35s ease; }
+      .offre .ref { font-family: Consolas, monospace; font-size: 11px; color: var(--pierre); margin-top: 2px; }
+      .vide { color: var(--pierre); font-size: 13px; line-height: 1.5; }
+      details { margin-top: 14px; }
+      summary { cursor: pointer; color: var(--nuit); font-size: 13px; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 8px; font-size: 13px; }
+      th { text-align: left; color: var(--pierre); font-weight: 600; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--ligne); }
+      td { padding: 6px 8px; border-bottom: 1px solid var(--grille); }
+      td.num, th.num { text-align: right; }
+      .toast { position: fixed; right: 20px; bottom: 20px; background: var(--nuit); color: #fff; padding: 12px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(24,40,66,.3); max-width: 380px; transform: translateY(20px); opacity: 0; transition: all .35s ease; z-index: 11; }
       .toast.visible { transform: none; opacity: 1; }
       .toast strong { color: var(--or); }
-      .pied { margin-top: 16px; font-size: 12px; color: var(--pierre); }
-      .erreur { color: var(--alerte); }
+      .pied { margin-top: 12px; font-size: 12px; color: var(--pierre); }
+      @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
     </style>
   </head>
   <body>
-    <div class="barre-app">
-      <span class="logo">Mirelys</span>
-      <span class="app">Exploitation Center · Tableau de bord</span>
-      <span class="maj" id="maj">Chargement…</span>
-    </div>
     <main>
       <div class="entete">
         <div>
+          <div class="marque">Mirelys Hotels &amp; Resorts · Exploitation Center</div>
           <h1 id="titre">Occupation et revenu</h1>
-          <div class="sous-titre" id="sous-titre">Hôtels Coast et Signature</div>
+          <div class="sous-titre" id="sous-titre"></div>
         </div>
-        <div class="semaines" id="semaines" role="group" aria-label="Semaine"></div>
+        <div class="outils">
+          <span class="maj" id="maj">Connexion…</span>
+          <div class="segment" id="semaines" role="group" aria-label="Semaine"></div>
+        </div>
       </div>
+
       <div class="kpis" id="kpis"></div>
-      <div class="grille">
-        <section class="bloc" aria-labelledby="t-hotels">
-          <h2 id="t-hotels">Hôtels</h2>
-          <table>
-            <thead><tr><th>Hôtel</th><th>Occupation</th><th class="num">%</th><th class="num">vs S-1</th><th class="num">Revenu</th><th class="num">vs budget</th><th>Offre</th></tr></thead>
-            <tbody id="lignes"></tbody>
-          </table>
+
+      <div class="grille g2">
+        <section class="bloc" aria-labelledby="t-carte">
+          <h2 id="t-carte">Carte des hôtels</h2>
+          <p class="aide">Anneau = taux d'occupation. Touchez un hôtel pour le sélectionner.</p>
+          <div class="carte" id="carte"></div>
         </section>
+        <section class="bloc" aria-labelledby="t-tendance">
+          <h2 id="t-tendance">Tendance d'occupation, semaines 50 à 52</h2>
+          <p class="aide">Survolez pour le détail ; cliquez la légende pour masquer un hôtel. Pointillés : projection avec l'offre active.</p>
+          <ul class="legende" id="legende"></ul>
+          <div class="graph" id="tendance"></div>
+        </section>
+      </div>
+
+      <div class="grille g3">
+        <section class="bloc" aria-labelledby="t-revenu">
+          <h2 id="t-revenu">Revenu et budget</h2>
+          <p class="aide" id="aide-revenu">Barre = revenu ; trait = budget. Survolez pour l'écart.</p>
+          <div class="graph" id="revenu"></div>
+        </section>
+        <section class="bloc fiche" aria-labelledby="t-fiche" id="fiche"></section>
         <section class="bloc" aria-labelledby="t-offres">
           <h2 id="t-offres">Offres actives</h2>
+          <p class="aide">Publiées par l'Agent Exploitation, après confirmation.</p>
           <div id="offres"></div>
         </section>
       </div>
+
+      <details>
+        <summary>Voir les données en tableau</summary>
+        <div id="tableau"></div>
+      </details>
       <p class="pied">Données fictives (démonstration Mirelys Hotels &amp; Resorts). Mise à jour automatique toutes les 5 secondes.</p>
     </main>
+    <div class="tooltip" id="tooltip" role="tooltip"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
     <script>
       "use strict";
+      // ---------- État ----------
       let week = "2026-W51";
-      let known = null; // identifiants d'offres déjà affichés
-      let lastData = null;
+      let data = null, lastJson = "";
+      let selected = null; // aucun hôtel sélectionné au départ : tout est lisible
+      const hidden = new Set();
+      let known = null;
+      const COLORS = { "coast-biarritz": "var(--h-biarritz)", "signature-la-baule": "var(--h-labaule)", "coast-nice": "var(--h-nice)", "coast-cassis": "var(--h-cassis)" };
+      const ORDER = ["coast-biarritz", "signature-la-baule", "coast-nice", "coast-cassis"]; // ordre fixe = ordre validé de la palette
+      const TARGET = 60; // seuil « à surveiller »
+
       const $ = (id) => document.getElementById(id);
       const fr = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace(".", ",");
-      const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + fr(Math.abs(n));
+      const sign = (n, d = 1) => (n > 0 ? "+" : n < 0 ? "−" : "") + fr(Math.abs(n), d);
       const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-      const color = (h) => (h.occupancy < 55 ? "var(--alerte)" : h.brand === "Signature" ? "var(--signature)" : "var(--coast)");
+      const NS = "http://www.w3.org/2000/svg";
+      function sv(tag, attrs = {}, ...kids) {
+        const n = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+          else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v);
+        }
+        for (const c of kids.flat()) if (c !== null && c !== undefined) n.append(c);
+        return n;
+      }
+      const hotel = (id) => data.occupancy.hotels.find((h) => h.id === id);
+      const offerFor = (id) => data.offers.find((o) => o.hotelId === id);
 
+      // ---------- Infobulle ----------
+      const tip = $("tooltip");
+      function showTip(ev, html) {
+        tip.innerHTML = html;
+        tip.classList.add("visible");
+        const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+        let x = ev.clientX + pad, y = ev.clientY + pad;
+        if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+        if (y + h > innerHeight - 8) y = ev.clientY - h - pad;
+        tip.style.left = x + "px"; tip.style.top = y + "px";
+      }
+      const hideTip = () => tip.classList.remove("visible");
+      const sw = (id) => '<span class="pastille" style="background:' + COLORS[id] + '"></span>';
+
+      // ---------- Chargement ----------
       async function load() {
         try {
           const r = await fetch("/api/dashboard?week=" + encodeURIComponent(week), { cache: "no-store" });
-          if (!r.ok) throw new Error("HTTP " + r.status);
-          const data = await r.json();
-          render(data);
-          $("maj").textContent = "Mis à jour à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        } catch (e) {
-          $("maj").innerHTML = '<span class="erreur">Données indisponibles</span>';
+          if (!r.ok) throw new Error();
+          const d = await r.json();
+          const json = JSON.stringify({ o: d.occupancy, r: d.revenue, f: d.offers });
+          $("maj").textContent = "En direct · " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          if (json === lastJson) return; // rien de nouveau : on ne redessine pas (le survol reste stable)
+          lastJson = json;
+          const fresh = known ? d.offers.filter((o) => !known.has(o.offerId)) : [];
+          known = new Set(d.offers.map((o) => o.offerId));
+          data = d;
+          if (fresh.length) selected = fresh[0].hotelId;
+          renderAll();
+          if (fresh.length) toast(fresh[0]);
+        } catch {
+          $("maj").textContent = "Données indisponibles";
         }
       }
 
-      function render(data) {
-        const occ = data.occupancy, rev = data.revenue, offers = data.offers;
-        const fresh = known ? offers.filter((o) => !known.has(o.offerId)) : [];
-        known = new Set(offers.map((o) => o.offerId));
-        const byHotel = new Map(offers.map((o) => [o.hotelId, o]).reverse());
-
-        $("titre").textContent = "Occupation et revenu, " + occ.label;
-        $("sous-titre").textContent = occ.week + " · 4 hôtels Coast et Signature";
-        $("semaines").innerHTML = (occ.availableWeeks || []).map((w) =>
-          '<button type="button" data-week="' + esc(w.week) + '" aria-pressed="' + (w.week === occ.week) + '">S' + esc(w.week.slice(-2)) + " · " + esc(w.label.replace("semaine du ", "")) + "</button>").join("");
-
-        const low = occ.hotels.filter((h) => h.occupancy < 60).length;
-        const projectedAvg = occ.hotels.reduce((s, h) => s + (byHotel.get(h.id)?.projectedOccupancy ?? h.occupancy), 0) / occ.hotels.length;
-        const gain = offers.reduce((s, o) => s + (o.revenueDeltaK ?? 0), 0);
-        $("kpis").innerHTML = [
-          kpi("Occupation moyenne", fr(occ.average) + " %", offers.length ? "projetée avec les offres : " + fr(projectedAvg) + " %" : "4 hôtels"),
-          rev ? kpi("Revenu de la semaine", fr(rev.revenue) + " k€", "budget " + fr(rev.budget) + " k€") : kpi("Revenu de la semaine", "—", "pas encore clôturé"),
-          rev ? kpi("Écart au budget", sign(rev.gapPct) + " %", "", rev.gapPct < 0 ? "neg" : "pos") : kpi("Écart au budget", "—", ""),
-          kpi("Hôtels sous 60 %", String(low), low ? "à surveiller" : "aucun", low ? "neg" : "pos"),
-          kpi("Offres actives", String(offers.length), offers.length && gain ? "gain estimé " + sign(gain) + " k€" : "publiées par l'agent"),
-        ].join("");
-
-        const ordered = [...occ.hotels].sort((a, b) => b.occupancy - a.occupancy);
-        $("lignes").innerHTML = ordered.map((h) => {
-          const r = rev?.hotels.find((x) => x.id === h.id);
-          const o = byHotel.get(h.id);
-          const isNew = fresh.some((f) => f.hotelId === h.id);
-          return '<tr class="' + (isNew ? "nouvelle" : "") + '">' +
-            '<td><div class="hotel">' + esc(h.name) + '</div><div class="marque">' + esc(h.brand) + " · " + esc(h.city) + "</div></td>" +
-            '<td><div class="piste" role="img" aria-label="' + esc(h.name) + " " + fr(h.occupancy) + ' %">' +
-              (o ? '<span class="proj" style="width:' + o.projectedOccupancy + '%"></span>' : "") +
-              '<span style="width:' + h.occupancy + "%;background:" + color(h) + '"></span></div></td>' +
-            '<td class="num">' + fr(h.occupancy) + " %" + (o ? ' <span class="pos">→ ' + fr(o.projectedOccupancy) + " %</span>" : "") + "</td>" +
-            '<td class="num ' + (h.delta < 0 ? "neg" : "pos") + '">' + (h.delta === null ? "–" : (h.delta > 0 ? "+" : "") + h.delta + " pt") + "</td>" +
-            '<td class="num">' + (r ? fr(r.revenue) + " k€" : "–") + "</td>" +
-            '<td class="num ' + (r && r.gapPct < 0 ? "neg" : "pos") + '">' + (r ? sign(r.gapPct) + " %" : "–") + "</td>" +
-            "<td>" + (o ? '<span class="etiquette">−' + fr(o.discountPct) + " % · " + esc(o.offerId) + "</span>" : "") + "</td></tr>";
-        }).join("");
-
-        $("offres").innerHTML = offers.length
-          ? offers.map((o) =>
-              '<div class="offre"><div class="titre">' + esc(o.hotelName) + " · −" + fr(o.discountPct) + ' %</div>' +
-              '<div class="det">Occupation ' + fr(o.baseOccupancy) + " % → " + fr(o.projectedOccupancy) + " %" + (o.revenueDeltaK !== null ? " · " + sign(o.revenueDeltaK) + " k€" : "") + "</div>" +
-              '<div class="ref">' + esc(o.offerId) + " · publiée à " + new Date(o.publishedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + '</div><div class="source">Publiée par l\'Agent Exploitation, après confirmation.</div></div>').join("")
-          : '<p class="vide">Aucune offre active cette semaine.<br>Les offres publiées depuis l\'Agent Exploitation (onglet Conversation) apparaissent ici en direct.</p>';
-
-        if (fresh.length) toast(fresh[0]);
-        lastData = data;
+      function renderAll() {
+        const o = data.occupancy;
+        $("titre").textContent = "Occupation et revenu, " + o.label;
+        $("sous-titre").textContent = o.week + " · 4 hôtels Coast et Signature";
+        $("semaines").innerHTML = o.availableWeeks.map((w) =>
+          '<button type="button" data-week="' + esc(w.week) + '" aria-pressed="' + (w.week === o.week) + '">S' + esc(w.week.slice(-2)) + " · " + esc(w.label.replace("semaine du ", "")) + "</button>").join("");
+        renderKpis(); renderMap(); renderLegend(); renderTrend(); renderRevenue(); renderFiche(); renderOffers(); renderTable();
       }
 
-      function kpi(lib, val, note, cls) {
-        return '<div class="kpi"><div class="lib">' + esc(lib) + '</div><div class="val ' + (cls || "") + '">' + esc(val) + '</div><div class="note">' + esc(note || "") + "</div></div>";
+      // ---------- Indicateurs avec mini-courbes ----------
+      function spark(values, color) {
+        const w = 84, h = 30, min = Math.min(...values) - 2, max = Math.max(...values) + 2;
+        const pts = values.map((v, i) => [(i / (values.length - 1 || 1)) * w, h - ((v - min) / (max - min || 1)) * h]);
+        const svg = sv("svg", { viewBox: "0 0 84 30", "aria-hidden": "true" },
+          sv("path", { d: "M" + pts.map((p) => p.join(",")).join("L"), fill: "none", stroke: color, "stroke-width": 2, "stroke-linecap": "round" }),
+          sv("circle", { cx: pts.at(-1)[0], cy: pts.at(-1)[1], r: 3, fill: color }));
+        return svg.outerHTML;
+      }
+      function renderKpis() {
+        const o = data.occupancy, rev = data.revenue, offers = data.offers;
+        const proj = o.hotels.reduce((s, h) => s + (offerFor(h.id)?.projectedOccupancy ?? h.occupancy), 0) / o.hotels.length;
+        const low = o.hotels.filter((h) => h.occupancy < TARGET);
+        const gain = offers.reduce((s, x) => s + (x.revenueDeltaK ?? 0), 0);
+        const prev = data.trend[data.trend.findIndex((t) => t.week === o.week) - 1];
+        const tile = (lib, val, note, sparkHtml) => '<div class="kpi"><div class="lib">' + lib + '</div><div class="val">' + val + "</div>" + (sparkHtml || "<span></span>") + '<div class="note">' + note + "</div></div>";
+        $("kpis").innerHTML = [
+          tile("Occupation moyenne", fr(o.average) + " %",
+            (prev ? '<span class="' + (o.average >= prev.average ? "pos" : "neg") + '">' + sign(o.average - prev.average) + " pt</span> vs S-1" : "") + (offers.length ? " · projetée " + fr(proj) + " %" : ""),
+            spark(data.trend.map((t) => t.average), "var(--nuit)")),
+          rev ? tile("Revenu de la semaine", fr(rev.revenue) + " k€", "budget " + fr(rev.budget) + " k€") : tile("Revenu de la semaine", "—", "semaine non clôturée"),
+          rev ? tile("Écart au budget", '<span class="' + (rev.gapPct < 0 ? "neg" : "pos") + '">' + sign(rev.gapPct) + " %</span>", rev.gapPct < 0 ? '<span class="neg">▼ sous le budget</span>' : '<span class="pos">▲ au-dessus</span>') : tile("Écart au budget", "—", ""),
+          tile("Hôtels sous " + TARGET + " %", String(low.length), low.length ? '<span class="neg">▲ à surveiller : ' + esc(low.map((h) => h.city).join(", ")) + "</span>" : '<span class="pos">● aucun</span>'),
+          tile("Offres actives", String(offers.length), offers.length && gain ? '<span class="pos">gain estimé ' + sign(gain) + " k€</span>" : "publiées par l'agent"),
+        ].join("");
+      }
+
+      // ---------- Carte ----------
+      const FRANCE = [[2.55,51.08],[1.6,50.9],[1.55,50.2],[0.2,49.7],[0.1,49.45],[-1.25,49.35],[-1.95,49.7],[-1.6,48.65],[-2.7,48.55],[-3.6,48.8],[-4.75,48.5],[-4.3,48.1],[-4.7,48.0],[-3.4,47.7],[-2.5,47.3],[-2.1,46.9],[-1.8,46.5],[-1.15,46.15],[-1.25,45.5],[-1.25,44.6],[-1.45,43.6],[-1.78,43.37],[-0.5,42.85],[0.7,42.8],[1.7,42.5],[3.15,42.45],[3.05,42.95],[3.9,43.5],[4.7,43.4],[5.35,43.3],[5.55,43.2],[6.2,43.1],[6.9,43.45],[7.5,43.78],[7.6,44.15],[6.9,44.45],[7.0,45.2],[6.8,45.85],[6.1,46.15],[6.1,46.55],[7.0,47.45],[7.6,47.6],[7.6,48.1],[8.2,48.95],[6.7,49.2],[5.8,49.55],[4.85,50.15],[4.2,49.95],[3.7,50.35],[2.55,51.08]];
+      const proj = (lon, lat) => [(lon + 5.4) * 10, (51.4 - lat) * 14.4];
+      const francePath = "M" + FRANCE.map(([lo, la]) => proj(lo, la).map((v) => v.toFixed(1)).join(",")).join("L") + "Z";
+      function renderMap() {
+        const svg = sv("svg", { viewBox: "0 0 142 136", role: "img", "aria-label": "Carte des hôtels Mirelys" },
+          sv("path", { class: "mer", d: francePath }), sv("path", { class: "pays", d: francePath }));
+        for (const id of ORDER) {
+          const h = hotel(id), off = offerFor(id);
+          const [x, y] = proj(h.lon, h.lat);
+          const R = 8, C = 2 * Math.PI * R, occ = off ? off.projectedOccupancy : h.occupancy;
+          const left = h.lon < 0;
+          const labelY = id === "coast-nice" ? y - 11 : id === "coast-cassis" ? y + 15 : y + 2;
+          const labelX = id === "coast-nice" || id === "coast-cassis" ? x : left ? x + 11 : x - 11;
+          const anchor = id === "coast-nice" || id === "coast-cassis" ? "middle" : left ? "start" : "end";
+          const g = sv("g", {
+            class: "pin" + (selected && selected !== id ? " estompe" : ""), tabindex: 0, role: "button",
+            "aria-label": h.name + " : " + fr(h.occupancy) + " % d'occupation" + (off ? ", offre active" : ""),
+            onclick: () => select(id), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(id); } },
+            onmousemove: (e) => showTip(e, '<div class="t">' + sw(id) + " " + esc(h.name) + "</div>" +
+              '<div class="l"><span>Occupation</span><span>' + fr(h.occupancy) + " %" + (off ? " → " + fr(off.projectedOccupancy) + " %" : "") + "</span></div>" +
+              '<div class="l"><span>vs S-1</span><span>' + (h.delta === null ? "–" : sign(h.delta, 0) + " pt") + "</span></div>"),
+            onmouseleave: hideTip,
+          },
+            id === selected ? sv("circle", { class: "halo", cx: x, cy: y, r: R + 1.2, stroke: COLORS[id] }) : null,
+            sv("circle", { class: "fond-anneau", cx: x, cy: y, r: R, "stroke-width": 2.6 }),
+            sv("circle", { class: "anneau", cx: x, cy: y, r: R, stroke: COLORS[id], "stroke-width": 2.6,
+              "stroke-dasharray": (C * occ / 100).toFixed(2) + " " + C.toFixed(2), transform: "rotate(-90 " + x + " " + y + ")" }),
+            sv("text", { class: "val", x, y: y + 1.6, "text-anchor": "middle" }, Math.round(occ) + "%"),
+            sv("text", { x: labelX, y: labelY, "text-anchor": anchor }, h.city),
+          );
+          svg.append(g);
+        }
+        $("carte").replaceChildren(svg);
+      }
+
+      // ---------- Légende (bascule de séries) ----------
+      function renderLegend() {
+        $("legende").innerHTML = ORDER.map((id) =>
+          '<li><button type="button" data-id="' + id + '" aria-pressed="' + !hidden.has(id) + '">' + sw(id) + esc(hotel(id).name) + "</button></li>").join("");
+      }
+      $("legende").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-id]");
+        if (!b) return;
+        const id = b.dataset.id;
+        if (hidden.has(id)) hidden.delete(id); else if (hidden.size < 3) hidden.add(id);
+        renderLegend(); renderTrend();
+      });
+
+      // ---------- Courbes de tendance ----------
+      function renderTrend() {
+        const t = data.trend, W = 620, H = 250, L = 38, R = 120, T = 12, B = 28;
+        const xs = (i) => L + (i / (t.length - 1)) * (W - L - R);
+        const ys = (v) => T + (1 - (v - 40) / 60) * (H - T - B);
+        const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Occupation par hôtel, semaines 50 à 52" });
+        const si = t.findIndex((w) => w.week === data.occupancy.week);
+        svg.append(sv("rect", { class: "bande-sem", x: xs(si) - 26, y: T, width: 52, height: H - T - B, rx: 6 }));
+        for (const v of [40, 60, 80, 100]) {
+          svg.append(sv("line", { class: v === TARGET ? "axe" : "grid", x1: L, x2: W - R, y1: ys(v), y2: ys(v), "stroke-dasharray": v === TARGET ? "4 3" : null }),
+            sv("text", { class: "lib-axe", x: L - 8, y: ys(v) + 4, "text-anchor": "end" }, v + " %"));
+        }
+        svg.append(sv("text", { class: "lib-axe", x: W - R + 4, y: ys(TARGET) - 4 }, "seuil " + TARGET + " %"));
+        t.forEach((w, i) => svg.append(sv("text", { class: "lib-axe", x: xs(i), y: H - 8, "text-anchor": "middle" }, "S" + w.week.slice(-2))));
+        // Étiquettes de fin : position verticale anti-collision.
+        const ends = [];
+        for (const id of ORDER) {
+          if (hidden.has(id)) continue;
+          const dim = selected && selected !== id ? " estompe" : "";
+          const pts = t.map((w, i) => [xs(i), ys(w.hotels[id])]);
+          svg.append(sv("path", { class: "serie" + dim, d: "M" + pts.map((p) => p.join(",")).join("L"), stroke: COLORS[id] }));
+          pts.forEach(([x, y]) => svg.append(sv("circle", { class: "point" + dim, cx: x, cy: y, r: 4.5, fill: COLORS[id] })));
+          const off = offerFor(id);
+          if (off) {
+            const [x0, y0] = pts[si];
+            svg.append(sv("path", { class: "serie proj" + dim, d: `M${x0},${y0}L${x0 + 34},${ys(off.projectedOccupancy)}`, stroke: COLORS[id] }),
+              sv("circle", { class: "point" + dim, cx: x0 + 34, cy: ys(off.projectedOccupancy), r: 4.5, style: "fill:#fff;stroke:" + COLORS[id] + ";stroke-width:2" }));
+          }
+          ends.push({ id, y: pts.at(-1)[1], dim });
+        }
+        ends.sort((a, b) => a.y - b.y);
+        for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+        ends.forEach((e) => svg.append(sv("text", { class: "etiq-fin" + e.dim, x: xs(t.length - 1) + 10, y: e.y + 4 }, hotel(e.id).city)));
+        // Couche de survol : réticule + infobulle par semaine.
+        const cross = sv("line", { class: "crosshair", y1: T, y2: H - B, visibility: "hidden" });
+        svg.append(cross);
+        const hit = sv("rect", { x: L, y: T, width: W - L - R + 20, height: H - T - B, fill: "transparent" });
+        hit.addEventListener("mousemove", (e) => {
+          const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+          const q = p.matrixTransform(svg.getScreenCTM().inverse());
+          const i = Math.max(0, Math.min(t.length - 1, Math.round(((q.x - L) / (W - L - R)) * (t.length - 1))));
+          cross.setAttribute("x1", xs(i)); cross.setAttribute("x2", xs(i)); cross.setAttribute("visibility", "visible");
+          const rows = ORDER.filter((id) => !hidden.has(id)).sort((a, b) => t[i].hotels[b] - t[i].hotels[a])
+            .map((id) => '<div class="l"><span>' + sw(id) + esc(hotel(id).city) + "</span><span>" + fr(t[i].hotels[id]) + " %</span></div>").join("");
+          showTip(e, '<div class="t">' + esc(t[i].label) + "</div>" + rows + '<div class="l" style="margin-top:4px;opacity:.8"><span>Moyenne</span><span>' + fr(t[i].average) + " %</span></div>");
+        });
+        hit.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+        svg.append(hit);
+        $("tendance").replaceChildren(svg);
+      }
+
+      // ---------- Revenu et budget ----------
+      function renderRevenue() {
+        const rev = data.revenue;
+        if (!rev) {
+          $("aide-revenu").textContent = "Revenu disponible pour la semaine 51 uniquement (semaine clôturée).";
+          $("revenu").innerHTML = '<p class="vide">Pas de revenu de référence pour ' + esc(data.occupancy.label) + ".</p>";
+          return;
+        }
+        $("aide-revenu").textContent = "Barre = revenu ; trait = budget. Survolez pour l'écart.";
+        const W = 440, rowH = 44, L = 92, R = 70, H = ORDER.length * rowH + 10;
+        const max = Math.max(...rev.hotels.map((h) => Math.max(h.revenue, h.budget))) * 1.08;
+        const xs = (v) => L + (v / max) * (W - L - R);
+        const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Revenu et budget par hôtel" });
+        ORDER.forEach((id, i) => {
+          const h = rev.hotels.find((x) => x.id === id), y = 6 + i * rowH;
+          const dim = selected && selected !== id ? " estompe" : "";
+          const g = sv("g", {
+            onclick: () => select(id),
+            onmousemove: (e) => showTip(e, '<div class="t">' + sw(id) + " " + esc(h.name) + '</div><div class="l"><span>Revenu</span><span>' + fr(h.revenue) + ' k€</span></div><div class="l"><span>Budget</span><span>' + fr(h.budget) + ' k€</span></div><div class="l"><span>Écart</span><span>' + sign(h.gapPct) + " %</span></div>"),
+            onmouseleave: hideTip,
+          },
+            sv("text", { class: "lib-axe", x: L - 8, y: y + 19, "text-anchor": "end" }, hotel(id).city),
+            sv("rect", { class: "barre" + dim, x: L, y: y + 6, width: xs(h.revenue) - L, height: 20, rx: 4, fill: COLORS[id] }),
+            sv("line", { class: "budget-trait", x1: xs(h.budget), x2: xs(h.budget), y1: y + 2, y2: y + 30 }),
+            sv("text", { class: "lib-axe", x: Math.max(xs(h.revenue), xs(h.budget)) + 6, y: y + 20, fill: h.gapPct < 0 ? "var(--alerte)" : "var(--ok)" }, (h.gapPct < 0 ? "▼ " : "▲ ") + sign(h.gapPct) + " %"),
+            sv("rect", { x: 0, y, width: W, height: rowH - 4, fill: "transparent", style: "cursor:pointer" }),
+          );
+          svg.append(g);
+        });
+        $("revenu").replaceChildren(svg);
+      }
+
+      // ---------- Fiche de l'hôtel sélectionné ----------
+      function renderFiche() {
+        // Sans sélection, la fiche montre l'hôtel le plus faible.
+        const id = selected ?? [...data.occupancy.hotels].sort((a, b) => a.occupancy - b.occupancy)[0].id;
+        const h = hotel(id), off = offerFor(id), r = data.revenue?.hotels.find((x) => x.id === id);
+        const occ = h.occupancy, after = off?.projectedOccupancy;
+        const arc = (v) => { const a = Math.PI * (1 - v / 100); return [70 + 56 * Math.cos(a), 70 - 56 * Math.sin(a)]; };
+        const [ex, ey] = arc(occ);
+        const g = '<svg viewBox="0 0 140 80" aria-hidden="true"><path d="M14,70 A56,56 0 0 1 126,70" fill="none" stroke="#eee8dc" stroke-width="12" stroke-linecap="round"/>' +
+          (after ? (() => { const [px, py] = arc(after); return '<path d="M14,70 A56,56 0 0 1 ' + px.toFixed(1) + "," + py.toFixed(1) + '" fill="none" stroke="var(--or)" stroke-width="12" stroke-linecap="round" opacity=".55"/>'; })() : "") +
+          '<path d="M14,70 A56,56 0 0 1 ' + ex.toFixed(1) + "," + ey.toFixed(1) + '" fill="none" stroke="' + COLORS[id] + '" stroke-width="12" stroke-linecap="round"/></svg>';
+        const statut = occ < TARGET ? '<span class="statut">▲ sous ' + TARGET + " %</span>" : '<span class="statut ok">● dans la cible</span>';
+        $("fiche").innerHTML =
+          '<h2 id="t-fiche">' + (selected ? "Hôtel sélectionné" : "Point faible de la semaine") + '</h2><div class="nom">' + sw(id) + esc(h.name) + "</div>" +
+          '<div class="ville">' + esc(h.brand) + " · " + esc(h.city) + " · " + statut + "</div>" +
+          '<div class="jauge">' + g + '<div class="chiffre">' + fr(occ) + " %</div></div>" +
+          '<div class="projection">' + (after ? "→ " + fr(after) + " % projeté avec l'offre" : "") + "</div>" +
+          '<dl class="faits">' +
+          "<dt>Écart à la semaine précédente</dt><dd class=\"" + (h.delta < 0 ? "neg" : "pos") + '">' + (h.delta === null ? "–" : sign(h.delta, 0) + " pt") + "</dd>" +
+          (r ? "<dt>Revenu de la semaine</dt><dd>" + fr(r.revenue) + " k€</dd><dt>Écart au budget</dt><dd class=\"" + (r.gapPct < 0 ? "neg" : "pos") + '">' + sign(r.gapPct) + " %</dd>" : "") +
+          "<dt>Offre active</dt><dd>" + (off ? "−" + fr(off.discountPct) + " % · " + esc(off.offerId) : "aucune") + "</dd>" +
+          "</dl>";
+      }
+
+      // ---------- Offres ----------
+      function renderOffers() {
+        $("offres").innerHTML = data.offers.length
+          ? data.offers.map((o) =>
+              '<div class="offre"><div class="titre">' + sw(o.hotelId) + esc(o.hotelName) + " · −" + fr(o.discountPct) + " %</div>" +
+              '<div class="det">Occupation ' + fr(o.baseOccupancy) + " % → <strong>" + fr(o.projectedOccupancy) + " %</strong>" + (o.revenueDeltaK !== null ? ' · <span class="pos">' + sign(o.revenueDeltaK) + " k€</span>" : "") + "</div>" +
+              '<div class="ref">' + esc(o.offerId) + " · " + new Date(o.publishedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + "</div></div>").join("")
+          : '<p class="vide">Aucune offre active pour cette semaine.<br>Les offres publiées depuis l\'onglet Conversation apparaissent ici en direct.</p>';
+      }
+
+      // ---------- Vue tableau (accessibilité) ----------
+      function renderTable() {
+        $("tableau").innerHTML = "<table><thead><tr><th>Hôtel</th>" + data.trend.map((t) => '<th class="num">S' + t.week.slice(-2) + "</th>").join("") +
+          '<th class="num">Revenu</th><th class="num">vs budget</th><th>Offre</th></tr></thead><tbody>' +
+          ORDER.map((id) => {
+            const r = data.revenue?.hotels.find((x) => x.id === id), off = offerFor(id);
+            return "<tr><td>" + esc(hotel(id).name) + "</td>" + data.trend.map((t) => '<td class="num">' + fr(t.hotels[id]) + " %</td>").join("") +
+              '<td class="num">' + (r ? fr(r.revenue) + " k€" : "–") + '</td><td class="num">' + (r ? sign(r.gapPct) + " %" : "–") + "</td><td>" + (off ? "−" + fr(off.discountPct) + " % · " + esc(off.offerId) : "") + "</td></tr>";
+          }).join("") + "</tbody></table>";
+      }
+
+      function select(id) {
+        selected = selected === id ? null : id; // second clic : désélection
+        renderMap(); renderTrend(); renderRevenue(); renderFiche();
       }
 
       let toastTimer;
@@ -180,8 +465,7 @@
       $("semaines").addEventListener("click", (e) => {
         const b = e.target.closest("button[data-week]");
         if (!b) return;
-        week = b.dataset.week;
-        known = null;
+        week = b.dataset.week; known = null; lastJson = "";
         load();
       });
 
