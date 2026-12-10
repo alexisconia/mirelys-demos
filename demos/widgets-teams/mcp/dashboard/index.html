@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mirelys Exploitation Center · Tableau de bord</title>
+    <style>
+      :root {
+        --nuit: #182842; --or: #c8a968; --or-clair: #e6d6ae; --ivoire: #f5efe3; --texte: #3d3a35;
+        --pierre: #6b645a; --coast: #3f7c7a; --signature: #9c7a3d; --alerte: #b4472b; --ok: #2f6b3a;
+        --fond: #f7f5f0; --carte: #ffffff; --ligne: #e4dccb;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--fond); color: var(--texte); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 14px; }
+      .barre-app { background: var(--nuit); color: #fff; padding: 12px 24px; display: flex; align-items: center; gap: 16px; }
+      .barre-app .logo { font-family: Georgia, serif; font-style: italic; color: var(--or); font-size: 18px; }
+      .barre-app .app { font-size: 15px; opacity: .95; }
+      .barre-app .maj { margin-left: auto; font-size: 12px; opacity: .75; }
+      main { padding: 20px 24px 28px; max-width: 1280px; }
+      .entete { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+      h1 { font-family: Georgia, serif; font-weight: normal; color: var(--nuit); font-size: 24px; margin: 0; }
+      .sous-titre { color: var(--pierre); margin-top: 4px; }
+      .semaines { display: flex; gap: 6px; }
+      .semaines button { font: inherit; border: 1px solid var(--ligne); background: var(--carte); color: var(--nuit); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+      .semaines button[aria-pressed="true"] { background: var(--nuit); border-color: var(--nuit); color: #fff; }
+      .semaines button:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
+      .kpi { background: var(--carte); border: 1px solid var(--ligne); border-radius: 8px; padding: 14px 16px; }
+      .kpi .lib { color: var(--pierre); font-size: 13px; }
+      .kpi .val { font-family: Georgia, serif; font-size: 28px; color: var(--nuit); margin-top: 4px; font-variant-numeric: tabular-nums; }
+      .kpi .val.neg { color: var(--alerte); } .kpi .val.pos { color: var(--ok); }
+      .kpi .note { font-size: 12px; color: var(--pierre); margin-top: 2px; }
+      .grille { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+      @media (max-width: 900px) { .grille { grid-template-columns: 1fr; } }
+      section.bloc { background: var(--carte); border: 1px solid var(--ligne); border-radius: 8px; padding: 14px 16px; }
+      h2 { font-size: 15px; color: var(--nuit); margin: 0 0 10px; font-weight: 600; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th { text-align: left; color: var(--pierre); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; padding: 6px 8px; border-bottom: 1px solid var(--ligne); }
+      td { padding: 10px 8px; border-bottom: 1px solid #f0ebe0; vertical-align: middle; }
+      td.num, th.num { text-align: right; }
+      tr.nouvelle { animation: eclat 2.4s ease; }
+      @keyframes eclat { 0%, 30% { background: #fbf3dd; } 100% { background: transparent; } }
+      .hotel { font-weight: 600; color: var(--nuit); }
+      .marque { font-size: 12px; color: var(--pierre); }
+      .piste { position: relative; height: 10px; background: var(--ivoire); border-radius: 5px; min-width: 120px; overflow: hidden; }
+      .piste span { position: absolute; inset: 0 auto 0 0; border-radius: 5px; transition: width .6s ease; }
+      .piste .proj { background: repeating-linear-gradient(45deg, var(--or), var(--or) 4px, var(--or-clair) 4px, var(--or-clair) 8px); }
+      .neg { color: var(--alerte); } .pos { color: var(--ok); }
+      .etiquette { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #fbf3dd; color: #7a5a1c; border: 1px solid var(--or-clair); white-space: nowrap; }
+      .vide { color: var(--pierre); font-size: 13px; line-height: 1.5; }
+      .offre { border-left: 3px solid var(--or); padding: 8px 10px; margin-bottom: 10px; background: #fffbf2; border-radius: 0 6px 6px 0; }
+      .offre .ref { font-family: Consolas, monospace; font-size: 12px; color: var(--pierre); }
+      .offre .titre { font-weight: 600; color: var(--nuit); }
+      .offre .det { font-size: 13px; }
+      .source { font-size: 12px; color: var(--pierre); margin-top: 4px; }
+      .toast { position: fixed; right: 20px; bottom: 20px; background: var(--nuit); color: #fff; padding: 12px 16px; border-radius: 8px; box-shadow: 0 8px 24px rgba(24,40,66,.3); max-width: 360px; transform: translateY(20px); opacity: 0; transition: all .35s ease; }
+      .toast.visible { transform: none; opacity: 1; }
+      .toast strong { color: var(--or); }
+      .pied { margin-top: 16px; font-size: 12px; color: var(--pierre); }
+      .erreur { color: var(--alerte); }
+    </style>
+  </head>
+  <body>
+    <div class="barre-app">
+      <span class="logo">Mirelys</span>
+      <span class="app">Exploitation Center · Tableau de bord</span>
+      <span class="maj" id="maj">Chargement…</span>
+    </div>
+    <main>
+      <div class="entete">
+        <div>
+          <h1 id="titre">Occupation et revenu</h1>
+          <div class="sous-titre" id="sous-titre">Hôtels Coast et Signature</div>
+        </div>
+        <div class="semaines" id="semaines" role="group" aria-label="Semaine"></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grille">
+        <section class="bloc" aria-labelledby="t-hotels">
+          <h2 id="t-hotels">Hôtels</h2>
+          <table>
+            <thead><tr><th>Hôtel</th><th>Occupation</th><th class="num">%</th><th class="num">vs S-1</th><th class="num">Revenu</th><th class="num">vs budget</th><th>Offre</th></tr></thead>
+            <tbody id="lignes"></tbody>
+          </table>
+        </section>
+        <section class="bloc" aria-labelledby="t-offres">
+          <h2 id="t-offres">Offres actives</h2>
+          <div id="offres"></div>
+        </section>
+      </div>
+      <p class="pied">Données fictives (démonstration Mirelys Hotels &amp; Resorts). Mise à jour automatique toutes les 5 secondes.</p>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script>
+      "use strict";
+      let week = "2026-W51";
+      let known = null; // identifiants d'offres déjà affichés
+      let lastData = null;
+      const $ = (id) => document.getElementById(id);
+      const fr = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace(".", ",");
+      const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + fr(Math.abs(n));
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const color = (h) => (h.occupancy < 55 ? "var(--alerte)" : h.brand === "Signature" ? "var(--signature)" : "var(--coast)");
+
+      async function load() {
+        try {
+          const r = await fetch("/api/dashboard?week=" + encodeURIComponent(week), { cache: "no-store" });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          const data = await r.json();
+          render(data);
+          $("maj").textContent = "Mis à jour à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } catch (e) {
+          $("maj").innerHTML = '<span class="erreur">Données indisponibles</span>';
+        }
+      }
+
+      function render(data) {
+        const occ = data.occupancy, rev = data.revenue, offers = data.offers;
+        const fresh = known ? offers.filter((o) => !known.has(o.offerId)) : [];
+        known = new Set(offers.map((o) => o.offerId));
+        const byHotel = new Map(offers.map((o) => [o.hotelId, o]).reverse());
+
+        $("titre").textContent = "Occupation et revenu, " + occ.label;
+        $("sous-titre").textContent = occ.week + " · 4 hôtels Coast et Signature";
+        $("semaines").innerHTML = (occ.availableWeeks || []).map((w) =>
+          '<button type="button" data-week="' + esc(w.week) + '" aria-pressed="' + (w.week === occ.week) + '">S' + esc(w.week.slice(-2)) + " · " + esc(w.label.replace("semaine du ", "")) + "</button>").join("");
+
+        const low = occ.hotels.filter((h) => h.occupancy < 60).length;
+        const projectedAvg = occ.hotels.reduce((s, h) => s + (byHotel.get(h.id)?.projectedOccupancy ?? h.occupancy), 0) / occ.hotels.length;
+        const gain = offers.reduce((s, o) => s + (o.revenueDeltaK ?? 0), 0);
+        $("kpis").innerHTML = [
+          kpi("Occupation moyenne", fr(occ.average) + " %", offers.length ? "projetée avec les offres : " + fr(projectedAvg) + " %" : "4 hôtels"),
+          rev ? kpi("Revenu de la semaine", fr(rev.revenue) + " k€", "budget " + fr(rev.budget) + " k€") : kpi("Revenu de la semaine", "—", "pas encore clôturé"),
+          rev ? kpi("Écart au budget", sign(rev.gapPct) + " %", "", rev.gapPct < 0 ? "neg" : "pos") : kpi("Écart au budget", "—", ""),
+          kpi("Hôtels sous 60 %", String(low), low ? "à surveiller" : "aucun", low ? "neg" : "pos"),
+          kpi("Offres actives", String(offers.length), offers.length && gain ? "gain estimé " + sign(gain) + " k€" : "publiées par l'agent"),
+        ].join("");
+
+        const ordered = [...occ.hotels].sort((a, b) => b.occupancy - a.occupancy);
+        $("lignes").innerHTML = ordered.map((h) => {
+          const r = rev?.hotels.find((x) => x.id === h.id);
+          const o = byHotel.get(h.id);
+          const isNew = fresh.some((f) => f.hotelId === h.id);
+          return '<tr class="' + (isNew ? "nouvelle" : "") + '">' +
+            '<td><div class="hotel">' + esc(h.name) + '</div><div class="marque">' + esc(h.brand) + " · " + esc(h.city) + "</div></td>" +
+            '<td><div class="piste" role="img" aria-label="' + esc(h.name) + " " + fr(h.occupancy) + ' %">' +
+              (o ? '<span class="proj" style="width:' + o.projectedOccupancy + '%"></span>' : "") +
+              '<span style="width:' + h.occupancy + "%;background:" + color(h) + '"></span></div></td>' +
+            '<td class="num">' + fr(h.occupancy) + " %" + (o ? ' <span class="pos">→ ' + fr(o.projectedOccupancy) + " %</span>" : "") + "</td>" +
+            '<td class="num ' + (h.delta < 0 ? "neg" : "pos") + '">' + (h.delta === null ? "–" : (h.delta > 0 ? "+" : "") + h.delta + " pt") + "</td>" +
+            '<td class="num">' + (r ? fr(r.revenue) + " k€" : "–") + "</td>" +
+            '<td class="num ' + (r && r.gapPct < 0 ? "neg" : "pos") + '">' + (r ? sign(r.gapPct) + " %" : "–") + "</td>" +
+            "<td>" + (o ? '<span class="etiquette">−' + fr(o.discountPct) + " % · " + esc(o.offerId) + "</span>" : "") + "</td></tr>";
+        }).join("");
+
+        $("offres").innerHTML = offers.length
+          ? offers.map((o) =>
+              '<div class="offre"><div class="titre">' + esc(o.hotelName) + " · −" + fr(o.discountPct) + ' %</div>' +
+              '<div class="det">Occupation ' + fr(o.baseOccupancy) + " % → " + fr(o.projectedOccupancy) + " %" + (o.revenueDeltaK !== null ? " · " + sign(o.revenueDeltaK) + " k€" : "") + "</div>" +
+              '<div class="ref">' + esc(o.offerId) + " · publiée à " + new Date(o.publishedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + '</div><div class="source">Publiée par l\'Agent Exploitation, après confirmation.</div></div>').join("")
+          : '<p class="vide">Aucune offre active cette semaine.<br>Les offres publiées depuis l\'Agent Exploitation (onglet Conversation) apparaissent ici en direct.</p>';
+
+        if (fresh.length) toast(fresh[0]);
+        lastData = data;
+      }
+
+      function kpi(lib, val, note, cls) {
+        return '<div class="kpi"><div class="lib">' + esc(lib) + '</div><div class="val ' + (cls || "") + '">' + esc(val) + '</div><div class="note">' + esc(note || "") + "</div></div>";
+      }
+
+      let toastTimer;
+      function toast(o) {
+        const t = $("toast");
+        t.innerHTML = "<strong>Nouvelle offre publiée par l'agent</strong><br>" + esc(o.hotelName) + " · −" + fr(o.discountPct) + " % · " + esc(o.offerId);
+        t.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("visible"), 6000);
+      }
+
+      $("semaines").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-week]");
+        if (!b) return;
+        week = b.dataset.week;
+        known = null;
+        load();
+      });
+
+      load();
+      setInterval(load, 5000);
+    </script>
+  </body>
+</html>

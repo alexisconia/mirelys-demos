@@ -96,8 +96,9 @@ resource mcpApp 'Microsoft.App/containerApps@2024-03-01' = {
           ]
         }
       ]
-      // Toujours une réplique active : pas de démarrage à froid pendant la démo.
-      scale: { minReplicas: 1, maxReplicas: 2 }
+      // Une seule réplique toujours active : pas de démarrage à froid pendant la démo, et les offres
+      // publiées (en mémoire) sont vues par le tableau de bord Teams.
+      scale: { minReplicas: 1, maxReplicas: 1 }
     }
   }
 }

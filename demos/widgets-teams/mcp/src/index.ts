@@ -1,6 +1,8 @@
 import express from "express";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createServer } from "./server.js";
+import { getOccupancy, getRevenueReport, parseWeek } from "./logic.js";
+import { listOffers } from "./offers.js";
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
@@ -126,6 +128,31 @@ if (process.env.ENABLE_HARNESS === "true") {
   });
   console.log("Banc d'essai : http://localhost:" + (process.env.PORT ?? 3001) + "/harness");
 }
+
+// Tableau de bord « app existante » affiché en onglet Teams (données fictives, lecture seule).
+// L'en-tête frame-ancestors autorise l'affichage dans Teams et Microsoft 365.
+const TEAMS_FRAME_ANCESTORS =
+  "frame-ancestors 'self' https://teams.microsoft.com https://*.teams.microsoft.com https://teams.cloud.microsoft https://*.teams.cloud.microsoft https://*.office.com https://*.cloud.microsoft https://*.microsoft365.com";
+app.get("/dashboard", (_req, res) => {
+  res.setHeader("Content-Security-Policy", TEAMS_FRAME_ANCESTORS);
+  res.setHeader("Cache-Control", "no-store");
+  res.sendFile("dashboard/index.html", { root: process.cwd() });
+});
+app.get("/api/dashboard", (req, res) => {
+  const w = parseWeek(typeof req.query.week === "string" ? req.query.week : undefined);
+  if (!w.ok) {
+    res.status(400).json({ error: w.error });
+    return;
+  }
+  const revenue = getRevenueReport(w.value);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({
+    occupancy: getOccupancy(w.value),
+    revenue: revenue.ok ? revenue.value : null,
+    offers: listOffers(w.value),
+    serverTime: new Date().toISOString(),
+  });
+});
 
 const port = Number(process.env.PORT ?? 3001);
 app.listen(port, () => {

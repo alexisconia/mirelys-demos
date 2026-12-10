@@ -12,6 +12,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY widgets ./widgets
+COPY dashboard ./dashboard
 EXPOSE 3001
 USER node
 CMD ["node", "dist/src/index.js"]

@@ -9,7 +9,13 @@ if [ -z "$BOT_ID" ]; then
   exit 1
 fi
 mkdir -p build
-sed "s/\${BOT_ID}/$BOT_ID/g" manifest.template.json > build/manifest.json
+MCP_URL="${MCP_URL:-$(azd env get-value MCP_URL 2>/dev/null || true)}"
+MCP_HOST=$(printf '%s' "$MCP_URL" | sed -E 's#^https?://([^/]+).*#\1#')
+if [ -z "$MCP_HOST" ]; then
+  echo "MCP_URL introuvable (onglet Tableau de bord)." >&2
+  exit 1
+fi
+sed -e "s/\${BOT_ID}/$BOT_ID/g" -e "s/\${MCP_HOST}/$MCP_HOST/g" manifest.template.json > build/manifest.json
 cp color.png outline.png build/
 (cd build && rm -f mirelys-agent.zip && zip -q mirelys-agent.zip manifest.json color.png outline.png)
 echo "Paquet Teams prêt : $(pwd)/build/mirelys-agent.zip (bot $BOT_ID)"

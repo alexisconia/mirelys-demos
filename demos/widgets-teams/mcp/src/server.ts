@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { recordOffer } from "./offers.js";
 import {
   findHotel,
   fmt,
@@ -180,6 +181,11 @@ export function createServer(profile: Profile = "complet"): McpServer {
       if (!d.ok) return fail(d.error);
       if (d.value === 0) return fail("Choisissez une remise supérieure à 0 % avant de publier.");
       const offer = publishOffer(w.value, h.value.id, d.value);
+      recordOffer({
+        offerId: offer.offerId, hotelId: h.value.id, hotelName: h.value.name, week: offer.week, label: offer.label,
+        discountPct: d.value, baseOccupancy: offer.baseOccupancy, projectedOccupancy: offer.projectedOccupancy,
+        revenueDeltaK: offer.revenueDeltaK, publishedAt: offer.publishedAt,
+      });
       return ok(`Offre ${offer.offerId} publiée (simulation) : ${h.value.name}, ${fmt(d.value)} % de remise, ${offer.label}.`, { ...offer });
     }),
   );

@@ -19,6 +19,7 @@ azure.yaml  Projet azd : `azd up` déploie tout
 | 1. Squelette Azure (Bicep, Dockerfiles, azd) | Déployé le 9 décembre avec `azd up` (France Central, `rg-mirelys-demo`) : MCP et agent répondent. |
 | 2. MCP complet | Fait : 4 outils, 2 ressources `ui://`, 8 tests unitaires. |
 | 3. Widgets + banc d'essai + 3 modes | Fait : widget occupation (inline, plein écran, simulation, confirmation, publication, `ui/update-model-context`), widget rapport, banc d'essai local. Modes texte / carte / widget dans l'agent. |
+| 4 bis. App Teams « Mirelys Exploitation Center » | Onglet Tableau de bord (`/dashboard`) + onglet Conversation ; les offres publiées par l'agent apparaissent en direct. Paquet 1.0.1 à recharger dans Teams. |
 | 4. Agent Teams | Déployé, testé de bout en bout contre le serveur MCP. **Reste à charger le paquet dans Teams et à essayer.** |
 | 5. Rapport (bonus) | Fait (widget `ui://mirelys/revenue-report`). |
 | 6. Enregistrements | À faire. |
@@ -122,6 +123,12 @@ Tests : `npm test` dans `mcp/` et dans `agent/` (le test de l'agent démarre le 
 
 ## Script de la démo
 
+L'app Teams « **Mirelys Exploitation Center** » (version 1.0.1) a deux onglets : **Tableau de bord** (l'« app existante », servie par le serveur MCP sur `/dashboard`) et **Conversation** (l'Agent Exploitation).
+
+**Acte 0, l'app existante.** Ouvrir l'app : le tableau de bord classique (indicateurs, tableau des hôtels, semaines, « Offres actives » vide). Message : Mirelys a déjà son app de suivi dans Teams.
+
+**Acte 1, l'agent dans la même app.** Onglet Conversation :
+
 1. `mode texte` puis « Comment est l'occupation la semaine du 15 décembre ? »
 2. `mode carte`, même question : tableau + boutons 10 / 15 / 20 % (Action.Execute, carte mise à jour).
 3. `mode widget`, même question : carte de France (Cassis pulse en rouge) + barres + badge « ⚡ appels MCP · 0 token de modèle ».
@@ -130,7 +137,19 @@ Tests : `npm test` dans `mcp/` et dans `agent/` (le test de l'agent démarre le 
 5. Faire glisser la courbe (doigt ou souris) ou le curseur : barres, pastille de la carte, indicateurs et gain en k€ bougent en direct, sans réseau. Puis « ★ Aller à l'optimum » : le curseur glisse jusqu'à 15 % (+13,4 k€, indice 117). Dire à voix haute l'hypothèse fictive.
 6. « Publier l'offre » → « Action sensible » → « Confirmer » : l'affiche de l'offre défile en FR / EN / ES / IT / DE.
 7. « 📣 Annoncer aux équipes » : le widget poste un message dans la conversation (`ui/message`) et l'agent répond avec le brouillon d'annonce.
-8. Bonus : « Fais-moi le rapport de revenu de la semaine 51 ».
+
+**Acte 2, retour à l'app existante.** Onglet Tableau de bord : notification « Nouvelle offre publiée par l'agent », Cassis « 48 % → 66 % » avec l'étiquette de l'offre, « Offres actives » et indicateurs mis à jour (rafraîchissement toutes les 5 s). Message : l'agent agit dans le système existant.
+
+**Acte 3, Copilot.** Basculer sur Microsoft 365 Copilot avec le plugin (voir « Scénario Copilot » plus bas).
+
+Bonus : « Fais-moi le rapport de revenu de la semaine 51 ».
+
+**Avant chaque répétition**, remettre le tableau de bord à zéro (les offres publiées sont en mémoire, une seule réplique) :
+
+```sh
+az containerapp revision restart -g rg-mirelys-demo -n ca-mcp-26zoonh5rouk6 \
+  --revision $(az containerapp revision list -g rg-mirelys-demo -n ca-mcp-26zoonh5rouk6 --query "[?properties.trafficWeight==\`100\`].name | [0]" -o tsv)
+```
 
 Version de repli sans ces ajouts : tag `v1-stable` (`git checkout v1-stable && azd deploy`).
 

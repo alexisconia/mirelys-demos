@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
   "manifestVersion": "1.19",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "id": "${BOT_ID}",
   "developer": {
     "name": "Mirelys (démo fictive)",
@@ -9,31 +9,72 @@
     "privacyUrl": "https://example.com/mirelys/privacy",
     "termsOfUseUrl": "https://example.com/mirelys/terms"
   },
-  "name": { "short": "Agent Exploitation Mirelys", "full": "Agent Exploitation Mirelys (démo, données fictives)" },
-  "description": {
-    "short": "Occupation, offres et revenu des hôtels Mirelys.",
-    "full": "Démo fictive : un agent Teams appelle le serveur MCP Mirelys et affiche ses réponses en texte, en carte adaptive ou en widget HTML interactif."
+  "name": {
+    "short": "Mirelys Exploitation Center",
+    "full": "Mirelys Exploitation Center : tableau de bord et agent (démo, données fictives)"
   },
-  "icons": { "color": "color.png", "outline": "outline.png" },
+  "description": {
+    "short": "Tableau de bord d'exploitation et agent Mirelys.",
+    "full": "Démo fictive Mirelys Hotels & Resorts : le tableau de bord d'exploitation existant (occupation, revenu, offres actives) et l'Agent Exploitation, qui répond en texte, en carte adaptive ou en widget HTML interactif (MCP Apps) et publie des offres visibles en direct dans le tableau de bord."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
   "accentColor": "#182842",
   "bots": [
     {
       "botId": "${BOT_ID}",
-      "scopes": ["personal"],
+      "scopes": [
+        "personal"
+      ],
       "supportsFiles": false,
       "isNotificationOnly": false,
       "commandLists": [
         {
-          "scopes": ["personal"],
+          "scopes": [
+            "personal"
+          ],
           "commands": [
-            { "title": "mode texte", "description": "Réponses en texte" },
-            { "title": "mode carte", "description": "Réponses en carte adaptive" },
-            { "title": "mode widget", "description": "Réponses en widget HTML" }
+            {
+              "title": "mode texte",
+              "description": "Réponses en texte"
+            },
+            {
+              "title": "mode carte",
+              "description": "Réponses en carte adaptive"
+            },
+            {
+              "title": "mode widget",
+              "description": "Réponses en widget HTML"
+            }
           ]
         }
       ]
     }
   ],
-  "permissions": ["identity", "messageTeamMembers"],
-  "validDomains": []
+  "permissions": [
+    "identity",
+    "messageTeamMembers"
+  ],
+  "validDomains": [
+    "${MCP_HOST}"
+  ],
+  "staticTabs": [
+    {
+      "entityId": "dashboard",
+      "name": "Tableau de bord",
+      "contentUrl": "https://${MCP_HOST}/dashboard",
+      "websiteUrl": "https://${MCP_HOST}/dashboard",
+      "scopes": [
+        "personal"
+      ]
+    },
+    {
+      "entityId": "conversations",
+      "scopes": [
+        "personal"
+      ]
+    }
+  ]
 }

@@ -189,3 +189,15 @@ test("profil complet : pas d'outils texte du chat (recommandations, revenu texte
   assert.ok(!names.includes("get_revenue_summary"));
   assert.ok(names.includes("get_occupancy_summary"));
 });
+
+test("publish_offer alimente les offres actives du tableau de bord", async () => {
+  const { clearOffers, listOffers } = await import("../src/offers.js");
+  clearOffers();
+  const client = await connect();
+  const r = await call(client, "publish_offer", { hotel: "coast-cassis", discountPct: 15, week: "2026-W51" });
+  const offers = listOffers("2026-W51");
+  assert.equal(offers.length, 1);
+  assert.equal(offers[0].offerId, (r.structuredContent as any).offerId);
+  assert.equal(offers[0].projectedOccupancy, 66);
+  assert.equal(listOffers("2026-W52").length, 0);
+});
