@@ -123,6 +123,10 @@ Tests : `npm test` dans `mcp/` et dans `agent/` (le test de l'agent démarre le 
 
 ## Script de la démo
 
+Script détaillé à dérouler (phrases à copier, texte à dire, redémarrage après `azd down`) : [`SCRIPT-DEMO.md`](SCRIPT-DEMO.md).
+
+**Ressources Azure supprimées le 10 décembre 2026** (`azd down`) : pour tout reconstruire, suivre « Redémarrer la démo » dans `SCRIPT-DEMO.md`.
+
 L'app Teams « **Mirelys Exploitation Center** » (version 1.0.3) a deux onglets : **Tableau de bord** (l'« app existante », servie par le serveur MCP sur `/dashboard`) et **Conversation** (l'Agent Exploitation).
 
 Suggestions de l'onglet Conversation (`commandLists` du manifeste, au-dessus de la zone de saisie), formulées en questions : « Comment est l'occupation S51 ? », « Et l'occupation en semaine 52 ? », « Quel revenu en semaine 51 ? », « Peux-tu rédiger l'annonce ? », « Où en est l'offre publiée ? », « Peux-tu répondre en texte / en carte / en widget ? », « Que sais-tu faire ? ». Chaque titre est envoyé tel quel et routé par `agent/src/intent.ts` (test dans `agent/test`) ; `mode texte` / `mode carte` / `mode widget` restent acceptés.
@@ -149,8 +153,10 @@ Bonus : « Fais-moi le rapport de revenu de la semaine 51 ».
 **Avant chaque répétition**, remettre le tableau de bord à zéro (les offres publiées sont en mémoire, une seule réplique) :
 
 ```sh
-az containerapp revision restart -g rg-mirelys-demo -n ca-mcp-26zoonh5rouk6 \
-  --revision $(az containerapp revision list -g rg-mirelys-demo -n ca-mcp-26zoonh5rouk6 --query "[?properties.trafficWeight==\`100\`].name | [0]" -o tsv)
+RG=$(azd env get-value AZURE_RESOURCE_GROUP)
+MCP=$(az containerapp list -g $RG --query "[?starts_with(name,'ca-mcp-')].name | [0]" -o tsv)
+az containerapp revision restart -g $RG -n $MCP \
+  --revision $(az containerapp revision list -g $RG -n $MCP --query "[?properties.trafficWeight==\`100\`].name | [0]" -o tsv)
 ```
 
 Version de repli sans ces ajouts : tag `v1-stable` (`git checkout v1-stable && azd deploy`).
