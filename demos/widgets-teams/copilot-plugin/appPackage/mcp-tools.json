@@ -1,0 +1,165 @@
+{
+  "tools": [
+    {
+      "name": "get_occupancy",
+      "title": "Occupation des hôtels Mirelys",
+      "description": "Taux d'occupation par hôtel pour une semaine donnée, avec l'écart à la semaine précédente.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "description": "Semaine ISO, par exemple 2026-W51 (semaine du 14 décembre 2026). Défaut : 2026-W51.",
+            "type": "string"
+          }
+        }
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://mirelys/occupancy",
+          "visibility": [
+            "model",
+            "app"
+          ]
+        }
+      }
+    },
+    {
+      "name": "simulate_offer",
+      "title": "Simuler une offre",
+      "description": "Recalcule l'occupation projetée d'un hôtel avec une remise. Aucun effet. Réservé au widget.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hotel": {
+            "type": "string",
+            "description": "Identifiant ou nom de l'hôtel, par exemple coast-cassis."
+          },
+          "discountPct": {
+            "type": "number",
+            "description": "Remise en %, entre 0 et 30."
+          },
+          "week": {
+            "description": "Semaine ISO, par exemple 2026-W51 (semaine du 14 décembre 2026). Défaut : 2026-W51.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hotel",
+          "discountPct"
+        ]
+      },
+      "_meta": {
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      }
+    },
+    {
+      "name": "optimize_offer",
+      "title": "Optimiser une offre",
+      "description": "Calcule en un appel la courbe complète (remise de 0 à 30 %) d'un hôtel et la remise qui maximise l'indice de revenu. Aucun effet. Réservé au widget.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hotel": {
+            "type": "string",
+            "description": "Identifiant ou nom de l'hôtel, par exemple coast-cassis."
+          },
+          "week": {
+            "description": "Semaine ISO, par exemple 2026-W51 (semaine du 14 décembre 2026). Défaut : 2026-W51.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hotel"
+        ]
+      },
+      "_meta": {
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      }
+    },
+    {
+      "name": "optimize_portfolio",
+      "title": "Optimiser le portefeuille",
+      "description": "Calcule en un appel la remise optimale de chaque hôtel pour une semaine et le potentiel total de revenu. Aucun effet. Réservé au widget.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "description": "Semaine ISO, par exemple 2026-W51 (semaine du 14 décembre 2026). Défaut : 2026-W51.",
+            "type": "string"
+          }
+        }
+      },
+      "_meta": {
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      }
+    },
+    {
+      "name": "publish_offer",
+      "title": "Publier une offre",
+      "description": "Publie l'offre (simulée) d'un hôtel et renvoie son identifiant. Action sensible, réservée au widget après confirmation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hotel": {
+            "type": "string",
+            "description": "Identifiant ou nom de l'hôtel, par exemple coast-cassis."
+          },
+          "discountPct": {
+            "type": "number",
+            "description": "Remise en %, entre 0 et 30."
+          },
+          "week": {
+            "description": "Semaine ISO, par exemple 2026-W51 (semaine du 14 décembre 2026). Défaut : 2026-W51.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hotel",
+          "discountPct"
+        ]
+      },
+      "_meta": {
+        "ui": {
+          "visibility": [
+            "app"
+          ]
+        }
+      }
+    },
+    {
+      "name": "get_revenue_report",
+      "title": "Rapport de revenu Mirelys",
+      "description": "Rapport de revenu hebdomadaire : revenu total, occupation, écart au budget, détail par hôtel.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "description": "Semaine ISO, par exemple 2026-W51 (semaine du 14 décembre 2026). Défaut : 2026-W51.",
+            "type": "string"
+          }
+        }
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://mirelys/revenue-report",
+          "visibility": [
+            "model",
+            "app"
+          ]
+        }
+      }
+    }
+  ]
+}

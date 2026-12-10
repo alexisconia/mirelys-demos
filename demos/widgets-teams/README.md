@@ -8,6 +8,7 @@ agent/      Agent Teams SDK TypeScript (modes texte / carte / widget, route widg
 infra/      Bicep (ACR, Container Apps, identité managée, Azure Bot + canal Teams)
 teams-app/  Manifeste Teams et script de paquet (sideload)
 copilot-app/ Agent déclaratif Microsoft 365 Copilot + plugin MCP (même serveur, même widget)
+copilot-plugin/ Plugin Microsoft 365 Copilot construit avec WIQD : agent + 3 skills + connecteur MCP
 azure.yaml  Projet azd : `azd up` déploie tout
 ```
 
@@ -58,6 +59,28 @@ Charger le zip dans Teams (Applications > Charger une application personnalisée
 - **Cache de Copilot** : après une modification des outils côté serveur, Copilot a continué à échouer pendant la soirée (il listait les outils sans jamais les appeler), puis tout a fonctionné le lendemain matin sans autre changement. Après toute modification des outils, prévoir du délai et tester dans une nouvelle conversation avant une démo. Les correctifs appliqués entre-temps (semaine en texte libre, schémas à type unique, CORS) restent en place ; on ne sait pas lequel a compté.
 
 Prérequis : licence Microsoft 365 Copilot, chargement d'applications personnalisées autorisé.
+
+## Plugin Microsoft 365 Copilot (WIQD)
+
+`copilot-plugin/` est un projet Work IQ Dev Tools (WIQD 1.3.0) qui regroupe dans un seul paquet :
+
+- **l'agent déclaratif** « Mirelys Exploitation » (instructions, 4 suggestions, action MCP vers le serveur pour les widgets) ;
+- **trois skills** (`appPackage/skills/`) : `optimiser-une-offre`, `rapport-de-revenu-hebdomadaire`, `annonce-d-offre-multilingue` ;
+- **un connecteur MCP distant** (`agentConnectors`) vers le serveur Azure, avec la description des outils (`mcp-tools.json`, capturée depuis `tools/list`).
+
+Prérequis : Node.js ≥ 24.15 (WIQD le vérifie ; `nvm use 24`), EULA WIQD accepté, `wiqd auth login --interactive` dans un vrai terminal.
+
+```sh
+cd demos/widgets-teams/copilot-plugin
+wiqd plugin validate --mode source      # contrôles hors ligne
+wiqd plugin provision --env local       # enregistre le plugin dans le tenant (portée personnelle)
+wiqd plugin package --env local         # appPackage/build/appPackage.local.zip
+wiqd plugin validate --mode package --package-file appPackage/build/appPackage.local.zip
+```
+
+État au 10 décembre : validation source et validation du paquet par le service Microsoft 365 réussies (0 erreur, 0 avertissement), plugin provisionné en portée personnelle. Le paquet hors ligne (`--offline`) ne prend pas en charge l'agent : il faut provisionner. Partage : `wiqd plugin share` ; catalogue de l'organisation : `wiqd plugin publish` (approbation administrateur).
+
+Si le contrat `mcp-tools.json` change côté serveur, le recapturer (voir l'historique git) puis reprovisionner.
 
 ## Essayer en local (sans Teams)
 

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "${{TEAMS_APP_ID}}",
+  "developer": {
+    "name": "Alexis CONIA",
+    "websiteUrl": "https://www.example.com",
+    "privacyUrl": "https://www.example.com/privacy",
+    "termsOfUseUrl": "https://www.example.com/termofuse"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "Mirelys Exploitation${{APP_NAME_SUFFIX}}",
+    "full": "Mirelys Exploitation : agent, skills et serveur MCP (démo, données fictives)"
+  },
+  "description": {
+    "short": "Occupation, offres et revenu des hôtels Mirelys.",
+    "full": "Démo fictive Mirelys Hotels & Resorts : un agent déclaratif, trois skills (optimiser une offre, rapport de revenu hebdomadaire, annonce multilingue) et le serveur MCP Mirelys, avec des widgets interactifs (MCP Apps)."
+  },
+  "accentColor": "#182842",
+  "permissions": [
+    "identity",
+    "messageTeamMembers"
+  ],
+  "validDomains": [],
+  "agentConnectors": [
+    {
+      "id": "mirelys-exploitation",
+      "displayName": "Mirelys Exploitation",
+      "description": "Serveur MCP Mirelys (démo, données fictives) : occupation des hôtels, optimisation et publication d'offres, rapport de revenu, avec widgets interactifs.",
+      "toolSource": {
+        "remoteMcpServer": {
+          "mcpServerUrl": "https://ca-mcp-26zoonh5rouk6.purplestone-1a714844.francecentral.azurecontainerapps.io/mcp",
+          "mcpToolDescription": {
+            "file": "mcp-tools.json"
+          }
+        }
+      }
+    }
+  ],
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "declarativeAgent",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  },
+  "agentSkills": [
+    {
+      "folder": "skills/optimiser-une-offre"
+    },
+    {
+      "folder": "skills/rapport-de-revenu-hebdomadaire"
+    },
+    {
+      "folder": "skills/annonce-d-offre-multilingue"
+    }
+  ]
+}

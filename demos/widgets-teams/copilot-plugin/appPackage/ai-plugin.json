@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "Mirelys Exploitation",
+  "description_for_human": "Occupation, offres et revenu des hôtels Mirelys (démo, données fictives).",
+  "description_for_model": "Serveur MCP Mirelys : occupation hebdomadaire par hôtel (get_occupancy) et rapport de revenu (get_revenue_report). Ces outils renvoient un widget interactif.",
+  "namespace": "mirelysops",
+  "functions": [],
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "auth": { "type": "None" },
+      "spec": { "url": "https://ca-mcp-26zoonh5rouk6.purplestone-1a714844.francecentral.azurecontainerapps.io/mcp" },
+      "run_for_functions": ["*"]
+    }
+  ]
+}

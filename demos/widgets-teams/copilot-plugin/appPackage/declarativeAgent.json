@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.8/schema.json",
+  "version": "v1.8",
+  "name": "Mirelys Exploitation${{APP_NAME_SUFFIX}}",
+  "description": "Agent d'exploitation des hôtels Mirelys (démo, données fictives) : occupation par hôtel, optimisation et publication d'offres, rapport de revenu, annonces multilingues.",
+  "instructions": "$[file('instruction.txt')]",
+  "conversation_starters": [
+    {
+      "title": "Occupation",
+      "text": "Comment est l'occupation la semaine du 15 décembre ?"
+    },
+    {
+      "title": "Rapport de revenu",
+      "text": "Fais-moi le rapport de revenu de la semaine 51"
+    },
+    {
+      "title": "Point CODIR",
+      "text": "Prépare le point de revenu de la semaine 51 pour le comité de direction"
+    },
+    {
+      "title": "Offre sur Cassis",
+      "text": "Quelle remise faut-il proposer sur Coast Cassis la semaine du 14 décembre ?"
+    }
+  ],
+  "actions": [
+    {
+      "id": "mirelysOpsMcp",
+      "file": "ai-plugin.json"
+    }
+  ]
+}
