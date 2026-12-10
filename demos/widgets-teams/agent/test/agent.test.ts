@@ -31,6 +31,23 @@ test("routage des messages de la démo", () => {
   assert.deepEqual(parseIntent("Rédige l'annonce de l'offre OFF-W51-CASSIS-B9BC (Coast Cassis, -15 %, semaine du 14 décembre) pour les équipes de l'hôtel."), { kind: "announce", offerId: "OFF-W51-CASSIS-B9BC" });
 });
 
+test("suggestions du manifeste Teams : chaque titre est routé vers la bonne intention", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const manifest = JSON.parse(await readFile(resolve(import.meta.dirname, "../../teams-app/manifest.template.json"), "utf8"));
+  const commands: { title: string; description: string }[] = manifest.bots[0].commandLists[0].commands;
+  assert.ok(commands.length <= 10);
+  const expected: Record<string, string> = {
+    "Occupation au 15 décembre": "occupancy", "Occupation semaine 52": "occupancy", "Rapport de revenu semaine 51": "report",
+    "Rédige l'annonce de l'offre": "announce", "Où en est l'offre publiée ?": "followup",
+    "mode texte": "mode", "mode carte": "mode", "mode widget": "mode", "Que sais-tu faire ?": "help",
+  };
+  for (const c of commands) {
+    assert.ok(c.title.length <= 32 && c.description.length <= 128, c.title);
+    assert.equal(parseIntent(c.title).kind, expected[c.title], c.title);
+  }
+  assert.deepEqual(parseIntent("Occupation semaine 52"), { kind: "occupancy", week: "2026-W52" });
+});
+
 test("carte adaptive : boutons de remise sur l'hôtel le plus faible", () => {
   const card = occupancyCard({
     week: "2026-W51", label: "semaine du 14 décembre", average: 71.3,

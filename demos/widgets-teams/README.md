@@ -19,7 +19,7 @@ azure.yaml  Projet azd : `azd up` déploie tout
 | 1. Squelette Azure (Bicep, Dockerfiles, azd) | Déployé le 9 décembre avec `azd up` (France Central, `rg-mirelys-demo`) : MCP et agent répondent. |
 | 2. MCP complet | Fait : 4 outils, 2 ressources `ui://`, 8 tests unitaires. |
 | 3. Widgets + banc d'essai + 3 modes | Fait : widget occupation (inline, plein écran, simulation, confirmation, publication, `ui/update-model-context`), widget rapport, banc d'essai local. Modes texte / carte / widget dans l'agent. |
-| 4 bis. App Teams « Mirelys Exploitation Center » | Onglet Tableau de bord (`/dashboard`) + onglet Conversation ; les offres publiées par l'agent apparaissent en direct. Paquet 1.0.1 à recharger dans Teams. |
+| 4 bis. App Teams « Mirelys Exploitation Center » | Onglet Tableau de bord (`/dashboard`) + onglet Conversation ; les offres publiées par l'agent apparaissent en direct. Paquet 1.0.2 à recharger dans Teams. |
 | 4. Agent Teams | Déployé, testé de bout en bout contre le serveur MCP. **Reste à charger le paquet dans Teams et à essayer.** |
 | 5. Rapport (bonus) | Fait (widget `ui://mirelys/revenue-report`). |
 | 6. Enregistrements | À faire. |
@@ -123,7 +123,9 @@ Tests : `npm test` dans `mcp/` et dans `agent/` (le test de l'agent démarre le 
 
 ## Script de la démo
 
-L'app Teams « **Mirelys Exploitation Center** » (version 1.0.1) a deux onglets : **Tableau de bord** (l'« app existante », servie par le serveur MCP sur `/dashboard`) et **Conversation** (l'Agent Exploitation).
+L'app Teams « **Mirelys Exploitation Center** » (version 1.0.2) a deux onglets : **Tableau de bord** (l'« app existante », servie par le serveur MCP sur `/dashboard`) et **Conversation** (l'Agent Exploitation).
+
+Suggestions de l'onglet Conversation (`commandLists` du manifeste, au-dessus de la zone de saisie) : « Occupation au 15 décembre », « Occupation semaine 52 », « Rapport de revenu semaine 51 », « Rédige l'annonce de l'offre », « Où en est l'offre publiée ? », `mode texte` / `mode carte` / `mode widget`, « Que sais-tu faire ? ». Chaque titre est envoyé tel quel et routé par `agent/src/intent.ts` (test dans `agent/test`).
 
 **Acte 0, l'app existante.** Ouvrir l'app : le tableau de bord interactif (5 indicateurs avec mini-courbe, carte de France à anneaux d'occupation, courbes S50 à S52 avec seuil 60 %, revenu et budget par hôtel, fiche « Point faible de la semaine » sur Cassis, « Offres actives » vide). Survoler les courbes (détail par semaine), cliquer la légende pour masquer un hôtel, toucher un hôtel sur la carte ou les barres pour le sélectionner. Le tableau des données reste dans « Voir les données en tableau ». Message : Mirelys a déjà son app de suivi dans Teams.
 

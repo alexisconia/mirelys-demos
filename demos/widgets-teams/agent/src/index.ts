@@ -22,8 +22,11 @@ const textOf = (r: CallToolResult) =>
 const HELP = [
   "Je suis l'**Agent Exploitation Mirelys** (démo, données fictives). Essayez :",
   "- « Comment est l'occupation la semaine du 15 décembre ? »",
+  "- « Occupation semaine 52 »",
   "- « Fais-moi le rapport de revenu de la semaine 51 »",
+  "- « Rédige l'annonce de l'offre » ou « Où en est l'offre publiée ? » après une publication",
   "- `mode texte`, `mode carte` ou `mode widget` pour changer l'affichage.",
+  "Ces questions sont aussi dans les suggestions, au-dessus de la zone de saisie.",
 ].join("\n");
 
 app.on("message", async ({ activity, send }) => {
