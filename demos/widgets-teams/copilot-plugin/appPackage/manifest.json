@@ -14,7 +14,7 @@
     "outline": "outline.png"
   },
   "name": {
-    "short": "Mirelys Exploitation${{APP_NAME_SUFFIX}}",
+    "short": "Mirelys Exploitation plugin",
     "full": "Mirelys Exploitation : agent, skills et serveur MCP (démo, données fictives)"
   },
   "description": {
