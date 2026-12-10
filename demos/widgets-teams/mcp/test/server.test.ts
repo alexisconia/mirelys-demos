@@ -6,8 +6,8 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { createServer, OCCUPANCY_URI, REPORT_URI, MCP_APP_MIME_TYPE } from "../src/server.js";
 import { parseWeek } from "../src/logic.js";
 
-async function connect() {
-  const server = createServer();
+async function connect(profile: "complet" | "texte" = "complet") {
+  const server = createServer(profile);
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client(
     { name: "test", version: "1.0.0" },
@@ -165,4 +165,27 @@ test("get_occupancy_summary : réponse texte, sans widget", async () => {
   assert.equal((one.content[0] as any).text, "Coast Cassis : 48 % d'occupation semaine du 14 décembre (-5 points par rapport à la semaine précédente). Moyenne du groupe : 71,3 %.");
   const all = await call(client, "get_occupancy_summary", {});
   assert.match((all.content[0] as any).text, /Point faible : Coast Cassis/);
+});
+
+test("profil texte (/mcp/texte) : trois outils sans widget ni effet, aucune ressource", async () => {
+  const client = await connect("texte");
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map((t) => t.name).sort(), ["get_occupancy_summary", "get_offer_recommendations", "get_revenue_summary"]);
+  for (const t of tools) assert.equal((t._meta as any)?.ui?.resourceUri, undefined, t.name);
+  const reco = await call(client, "get_offer_recommendations", { week: "15 décembre" });
+  const text = (reco.content[0] as any).text as string;
+  assert.match(text, /^Recommandations semaine du 14 décembre/);
+  assert.match(text, /1\. Coast Cassis : remise 15 %, occupation 48 % → 66 %/);
+  assert.match(text, /Potentiel total : \+28,1 k€/);
+  const rev = await call(client, "get_revenue_summary", { week: "2026-W51" });
+  assert.match((rev.content[0] as any).text, /412 k€, occupation 71 %, écart au budget −1,8 %/);
+  assert.match((rev.content[0] as any).text, /En dessous : Coast Cassis/);
+});
+
+test("profil complet : pas d'outils texte du chat (recommandations, revenu texte)", async () => {
+  const client = await connect();
+  const names = (await client.listTools()).tools.map((t) => t.name);
+  assert.ok(!names.includes("get_offer_recommendations"));
+  assert.ok(!names.includes("get_revenue_summary"));
+  assert.ok(names.includes("get_occupancy_summary"));
 });

@@ -57,11 +57,27 @@ const weekArg = z.coerce.string().optional().describe("Semaine ISO, par exemple 
 const hotelArg = z.string().describe("Identifiant ou nom de l'hôtel, par exemple coast-cassis.");
 const discountArg = z.coerce.number().describe("Remise en %, entre 0 et 30.");
 
-export function createServer(): McpServer {
+/**
+ * Deux profils sur le même serveur :
+ * - « complet » (/mcp) : outils avec widgets, simulation et publication — pour l'agent (Teams, Copilot).
+ * - « texte » (/mcp/texte) : uniquement des outils sans widget et sans effet — pour le connecteur du
+ *   plugin dans le chat Copilot (consulter et rédiger, pas agir).
+ */
+export type Profile = "complet" | "texte";
+
+export function createServer(profile: Profile = "complet"): McpServer {
   const server = new McpServer(
-    { name: "mirelys-ops-mcp", version: "1.0.0", title: "Mirelys Exploitation (démo fictive)" },
-    { capabilities: { resources: {}, tools: {} } },
+    profile === "texte"
+      ? { name: "mirelys-ops-mcp-texte", version: "1.0.0", title: "Mirelys Exploitation, réponses texte (démo fictive)" }
+      : { name: "mirelys-ops-mcp", version: "1.0.0", title: "Mirelys Exploitation (démo fictive)" },
+    { capabilities: profile === "texte" ? { tools: {} } : { resources: {}, tools: {} } },
   );
+
+  if (profile === "texte") {
+    registerTextTools(server, { recommendations: true, revenue: true });
+    simplifyToolList(server);
+    return server;
+  }
 
   server.registerTool(
     "get_occupancy",
@@ -79,34 +95,7 @@ export function createServer(): McpServer {
     }),
   );
 
-  // Réponse simple, sans widget : premier temps de la démo dans Copilot.
-  server.registerTool(
-    "get_occupancy_summary",
-    {
-      title: "Occupation (réponse texte)",
-      description:
-        "Taux d'occupation d'une semaine en texte, sans widget : tous les hôtels, ou un seul si hotel est précisé. Use this function by default for any simple question about occupancy or « taux de remplissage » (« quel est le taux… », « combien… », « comment est l'occupation… »). Do not use it when the user asks to see, show or display a dashboard: use get_occupancy then.",
-      inputSchema: { week: weekArg, hotel: hotelArg.optional() },
-      annotations: { readOnlyHint: true },
-      _meta: { ui: { visibility: ["model"] } },
-    },
-    safe(({ week, hotel }: { week?: string; hotel?: string }) => {
-      const w = parseWeek(week);
-      if (!w.ok) return fail(w.error);
-      const data = getOccupancy(w.value);
-      if (hotel) {
-        const h = findHotel(hotel);
-        if (!h.ok) return fail(h.error);
-        const x = data.hotels.find((y) => y.id === h.value.id)!;
-        const delta = x.delta === null ? "" : ` (${x.delta > 0 ? "+" : ""}${x.delta} point${Math.abs(x.delta) > 1 ? "s" : ""} par rapport à la semaine précédente)`;
-        return ok(
-          `${x.name} : ${fmt(x.occupancy)} % d'occupation ${data.label}${delta}. Moyenne du groupe : ${fmt(data.average)} %.`,
-          { week: data.week, label: data.label, hotel: x, average: data.average },
-        );
-      }
-      return ok(occupancyText(data), { week: data.week, label: data.label, average: data.average, hotels: data.hotels.map(({ id, name, occupancy, delta }) => ({ id, name, occupancy, delta })) });
-    }),
-  );
+  registerTextTools(server, { recommendations: false, revenue: false });
 
   server.registerTool(
     "simulate_offer",
@@ -267,4 +256,96 @@ function simplifyToolList(server: McpServer) {
       }),
     };
   });
+}
+
+/** Outils sans widget ni effet : réponses texte. */
+function registerTextTools(server: McpServer, opts: { recommendations: boolean; revenue: boolean }) {
+  // Réponse simple, sans widget : premier temps de la démo dans Copilot.
+  server.registerTool(
+    "get_occupancy_summary",
+    {
+      title: "Occupation (réponse texte)",
+      description:
+        "Taux d'occupation d'une semaine en texte, sans widget : tous les hôtels, ou un seul si hotel est précisé. Use this function by default for any simple question about occupancy or « taux de remplissage » (« quel est le taux… », « combien… », « comment est l'occupation… »). Do not use it when the user asks to see, show or display a dashboard: use get_occupancy then.",
+      inputSchema: { week: weekArg, hotel: hotelArg.optional() },
+      annotations: { readOnlyHint: true },
+      _meta: { ui: { visibility: ["model"] } },
+    },
+    safe(({ week, hotel }: { week?: string; hotel?: string }) => {
+      const w = parseWeek(week);
+      if (!w.ok) return fail(w.error);
+      const data = getOccupancy(w.value);
+      if (hotel) {
+        const h = findHotel(hotel);
+        if (!h.ok) return fail(h.error);
+        const x = data.hotels.find((y) => y.id === h.value.id)!;
+        const delta = x.delta === null ? "" : ` (${x.delta > 0 ? "+" : ""}${x.delta} point${Math.abs(x.delta) > 1 ? "s" : ""} par rapport à la semaine précédente)`;
+        return ok(
+          `${x.name} : ${fmt(x.occupancy)} % d'occupation ${data.label}${delta}. Moyenne du groupe : ${fmt(data.average)} %.`,
+          { week: data.week, label: data.label, hotel: x, average: data.average },
+        );
+      }
+      return ok(occupancyText(data), { week: data.week, label: data.label, average: data.average, hotels: data.hotels.map(({ id, name, occupancy, delta }) => ({ id, name, occupancy, delta })) });
+    }),
+  );
+
+
+  if (opts.recommendations) {
+    server.registerTool(
+      "get_offer_recommendations",
+      {
+        title: "Recommandations de remise (texte)",
+        description:
+          "Classe les hôtels Mirelys par intérêt d'une offre pour une semaine : remise optimale, occupation projetée, gain de revenu estimé, potentiel total. Use this function when the user asks which hotel to support, which discount or promotion to offer, or how to fill the hotels. Read-only: it never publishes anything.",
+        inputSchema: { week: weekArg },
+        annotations: { readOnlyHint: true },
+        _meta: { ui: { visibility: ["model"] } },
+      },
+      safe(({ week }: { week?: string }) => {
+        const w = parseWeek(week);
+        if (!w.ok) return fail(w.error);
+        const p = optimizePortfolio(w.value);
+        const lines = p.hotels.map(
+          (h, i) =>
+            `${i + 1}. ${h.name} : remise ${fmt(h.best.discountPct)} %, occupation ${fmt(h.occupancy)} % → ${fmt(h.best.projectedOccupancy)} %, indice de revenu ${fmt(h.best.revenueIndexExact)}` +
+            (h.best.revenueDeltaK === null ? "" : `, ${h.best.revenueDeltaK >= 0 ? "+" : ""}${fmt(h.best.revenueDeltaK)} k€`),
+        );
+        const total = p.totalDeltaK === null ? "" : ` Potentiel total : ${p.totalDeltaK >= 0 ? "+" : ""}${fmt(p.totalDeltaK)} k€ sur la semaine.`;
+        return ok(
+          `Recommandations ${p.label} (${p.week}) :\n${lines.join("\n")}\n${total.trim()} ${getOccupancy(w.value).assumption}`.trim(),
+          { ...p },
+        );
+      }),
+    );
+  }
+
+  if (opts.revenue) {
+    server.registerTool(
+      "get_revenue_summary",
+      {
+        title: "Revenu de la semaine (texte)",
+        description:
+          "Revenu hebdomadaire des hôtels Mirelys en texte : total, occupation, écart au budget, hôtels au-dessus et en dessous du budget. Use this function when the user asks for revenue, « chiffre d'affaires », budget variance or a weekly report for the management committee.",
+        inputSchema: { week: weekArg },
+        annotations: { readOnlyHint: true },
+        _meta: { ui: { visibility: ["model"] } },
+      },
+      safe(({ week }: { week?: string }) => {
+        const w = parseWeek(week);
+        if (!w.ok) return fail(w.error);
+        const r = getRevenueReport(w.value);
+        if (!r.ok) return fail(r.error);
+        const v = r.value;
+        const sign = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x));
+        const above = v.hotels.filter((h) => h.gapPct >= 0).sort((a, b) => b.gapPct - a.gapPct);
+        const below = v.hotels.filter((h) => h.gapPct < 0).sort((a, b) => a.gapPct - b.gapPct);
+        const list = (hs: typeof v.hotels) => hs.map((h) => `${h.name} ${fmt(h.revenue)} k€ (${sign(h.gapPct)} %)`).join(", ");
+        return ok(
+          `Revenu ${v.label} (${v.week}) : ${fmt(v.revenue)} k€, occupation ${fmt(v.occupancy)} %, écart au budget ${sign(v.gapPct)} % (budget ${fmt(v.budget)} k€). ` +
+            `Au-dessus du budget : ${list(above) || "aucun"}. En dessous : ${list(below) || "aucun"}.`,
+          { ...v },
+        );
+      }),
+    );
+  }
 }

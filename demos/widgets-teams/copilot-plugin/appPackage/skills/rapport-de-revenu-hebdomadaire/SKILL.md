@@ -13,7 +13,7 @@ Format du point de revenu que la direction des opérations Mirelys présente cha
 
 ## Comment faire
 
-1. Appelle l'outil `get_revenue_report` avec la semaine (2026-W51 par défaut). Le widget affiche les indicateurs et le détail par hôtel.
+1. Récupère les chiffres de la semaine (2026-W51 par défaut) : `get_revenue_summary` (texte) dans le chat Copilot ; dans l'agent, `get_revenue_report` affiche en plus le widget des indicateurs et du détail par hôtel.
 2. Rédige ensuite une synthèse en français, structurée ainsi, en moins de 120 mots :
    - **En une phrase** : revenu de la semaine, taux d'occupation, écart au budget (signe et pourcentage).
    - **Ce qui tient** : les hôtels au-dessus du budget, avec leur écart.

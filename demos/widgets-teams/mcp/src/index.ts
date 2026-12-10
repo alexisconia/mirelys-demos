@@ -7,7 +7,7 @@ app.use(express.json({ limit: "1mb" }));
 
 // Journal de toutes les requêtes hors POST /mcp (déjà détaillé plus bas) : GET, DELETE, autres chemins.
 app.use((req, res, next) => {
-  if (!(req.method === "POST" && req.path === "/mcp") && req.path !== "/healthz") {
+  if (!(req.method === "POST" && (req.path === "/mcp" || req.path === "/mcp/texte")) && req.path !== "/healthz") {
     res.on("finish", () => console.log(`[http] ${req.method} ${req.originalUrl} -> ${res.statusCode} (client: ${(req.header("user-agent") ?? "").slice(0, 40)})`));
   }
   next();
@@ -47,7 +47,7 @@ app.get("/healthz", (_req, res) => {
 });
 
 // Streamable HTTP sans état : un serveur et un transport par requête.
-app.post("/mcp", async (req, res) => {
+app.post(["/mcp", "/mcp/texte"], async (req, res) => {
   if (apiKey && req.header("x-api-key") !== apiKey) {
     res.status(401).json({ jsonrpc: "2.0", error: { code: -32001, message: "Non autorisé" }, id: null });
     return;
@@ -70,10 +70,10 @@ app.post("/mcp", async (req, res) => {
   const tool = rpc === "tools/call" ? ` ${body?.params?.name} ${JSON.stringify(body?.params?.arguments ?? {})}` : "";
   const client = (req.header("user-agent") ?? "").slice(0, 60);
   res.on("finish", () => {
-    console.log(`[mcp] ${rpc}${tool} -> ${res.statusCode} en ${Date.now() - started} ms (origine: ${req.header("origin") ?? "aucune"}, accept: ${accept || "aucun"}, client: ${client})`);
+    console.log(`[mcp${req.path === "/mcp/texte" ? "/texte" : ""}] ${rpc}${tool} -> ${res.statusCode} en ${Date.now() - started} ms (origine: ${req.header("origin") ?? "aucune"}, accept: ${accept || "aucun"}, client: ${client})`);
   });
 
-  const server = createServer();
+  const server = createServer(req.path === "/mcp/texte" ? "texte" : "complet");
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.on("close", () => {
     void transport.close();
@@ -93,8 +93,8 @@ app.post("/mcp", async (req, res) => {
 const methodNotAllowed = (_req: express.Request, res: express.Response) => {
   res.status(405).json({ jsonrpc: "2.0", error: { code: -32000, message: "Méthode non autorisée (serveur sans état)" }, id: null });
 };
-app.get("/mcp", methodNotAllowed);
-app.delete("/mcp", methodNotAllowed);
+app.get(["/mcp", "/mcp/texte"], methodNotAllowed);
+app.delete(["/mcp", "/mcp/texte"], methodNotAllowed);
 
 // Banc d'essai local (émule l'hôte Teams). Activé seulement avec ENABLE_HARNESS=true.
 if (process.env.ENABLE_HARNESS === "true") {

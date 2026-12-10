@@ -31,10 +31,10 @@
     {
       "id": "mirelys-exploitation",
       "displayName": "Mirelys Exploitation",
-      "description": "Serveur MCP Mirelys (démo, données fictives) : occupation des hôtels, optimisation et publication d'offres, rapport de revenu, avec widgets interactifs.",
+      "description": "Serveur MCP Mirelys, réponses texte (démo, données fictives) : occupation des hôtels, recommandations de remise, revenu de la semaine. Consultation seule : aucun widget, aucune publication.",
       "toolSource": {
         "remoteMcpServer": {
-          "mcpServerUrl": "https://ca-mcp-26zoonh5rouk6.purplestone-1a714844.francecentral.azurecontainerapps.io/mcp",
+          "mcpServerUrl": "https://ca-mcp-26zoonh5rouk6.purplestone-1a714844.francecentral.azurecontainerapps.io/mcp/texte",
           "mcpToolDescription": {
             "file": "mcp-tools.json"
           }

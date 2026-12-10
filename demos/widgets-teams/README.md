@@ -80,14 +80,33 @@ wiqd plugin validate --mode package --package-file appPackage/build/appPackage.l
 
 État au 10 décembre : validation source et validation du paquet par le service Microsoft 365 réussies (0 erreur, 0 avertissement), plugin provisionné en portée personnelle. Le paquet hors ligne (`--offline`) ne prend pas en charge l'agent : il faut provisionner. Partage : `wiqd plugin share` ; catalogue de l'organisation : `wiqd plugin publish` (approbation administrateur).
 
-### Scénario Copilot : du texte au widget
+### Scénario Copilot : les briques dans le chat, puis l'agent
 
-1. « Quel est le taux d'occupation de Coast Cassis la semaine du 15 décembre ? » : réponse **texte seul** (outil `get_occupancy_summary`, sans widget).
-2. « Montre-moi l'occupation de tous les hôtels la semaine du 15 décembre » : **widget** (outil `get_occupancy`), puis optimiseur, courbe, publication.
-3. « Prépare le point de revenu de la semaine 51 pour le comité de direction » : widget du rapport + synthèse rédigée par la skill.
-4. « Rédige l'annonce de l'offre de -15 % sur Coast Cassis pour les équipes et les clients » : texte seul, skill multilingue.
+Deux points d'entrée sur le même serveur MCP :
 
-Le choix entre texte et widget est fait par Copilot à partir des descriptions d'outils et des instructions : probable, pas garanti. Les quatre phrases sont aussi les suggestions de l'agent.
+| Point d'entrée | Utilisé par | Outils |
+|---|---|---|
+| `/mcp/texte` | connecteur du plugin (chat Copilot) | `get_occupancy_summary`, `get_offer_recommendations`, `get_revenue_summary` : texte seul, lecture seule |
+| `/mcp` | agent « Mirelys Exploitation plugin » (et agent Teams) | widgets, simulation, optimiseur, publication après confirmation |
+
+**Acte A, chat Copilot sans agent : skills + connecteur, texte seul.** Dans Copilot Chat (pas dans l'agent), plugin activé :
+
+1. « Quel est le taux d'occupation des hôtels Mirelys la semaine du 15 décembre ? » : réponse texte (`get_occupancy_summary`).
+2. « Quel hôtel faut-il soutenir et avec quelle remise ? » : skill `optimiser-une-offre` + `get_offer_recommendations` : tableau texte, Cassis 15 %, potentiel +28,1 k€.
+3. « Prépare le point de revenu de la semaine 51 pour le comité de direction » : skill `rapport-de-revenu-hebdomadaire` + `get_revenue_summary` : synthèse en 4 blocs.
+4. « Rédige l'annonce de l'offre de -15 % sur Coast Cassis pour les équipes et les clients » : skill `annonce-d-offre-multilingue` : 5 langues.
+
+À dire : les skills apportent le savoir-faire métier, le connecteur les données ; tout reste du texte, et le chat ne peut rien publier.
+
+**Acte B, l'agent « Mirelys Exploitation plugin » : l'expérience complète.**
+
+5. « Quel est le taux d'occupation de Coast Cassis la semaine du 15 décembre ? » : texte (même réponse, mais l'agent connaît déjà son contexte et propose le tableau de bord).
+6. « Montre-moi l'occupation de tous les hôtels » : widget, carte, optimiseur de portefeuille, courbe déplaçable.
+7. Publier l'offre : confirmation « Action sensible », affiche en 5 langues, « Annoncer aux équipes ».
+
+À dire : l'agent ajoute une identité et des règles (instructions, suggestions), l'interface interactive (MCP Apps) et l'action encadrée (publication après confirmation), sur les mêmes données et les mêmes skills.
+
+Le choix des outils est fait par Copilot : probable, pas garanti ; répéter les phrases avant la démo. Après chaque modification des outils, prévoir le délai de prise en compte de Copilot.
 
 Si le contrat `mcp-tools.json` change côté serveur, le recapturer (voir l'historique git) puis reprovisionner.
 
