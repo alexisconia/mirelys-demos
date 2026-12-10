@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
   "manifestVersion": "1.19",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "id": "${BOT_ID}",
   "developer": {
     "name": "Mirelys (démo fictive)",
@@ -37,19 +37,19 @@
           ],
           "commands": [
             {
-              "title": "Occupation au 15 décembre",
-              "description": "Occupation des 4 hôtels la semaine du 14 décembre (texte, carte ou widget selon le mode)"
+              "title": "Comment est l'occupation S51 ?",
+              "description": "Occupation des 4 hôtels la semaine du 14 décembre (texte, carte ou widget selon l'affichage choisi)"
             },
             {
-              "title": "Occupation semaine 52",
+              "title": "Et l'occupation en semaine 52 ?",
               "description": "Occupation des hôtels la semaine du 21 décembre"
             },
             {
-              "title": "Rapport de revenu semaine 51",
+              "title": "Quel revenu en semaine 51 ?",
               "description": "Rapport de revenu : indicateurs, revenu par hôtel, écart au budget"
             },
             {
-              "title": "Rédige l'annonce de l'offre",
+              "title": "Peux-tu rédiger l'annonce ?",
               "description": "Brouillon d'annonce aux équipes pour l'offre publiée"
             },
             {
@@ -57,16 +57,16 @@
               "description": "Suivi de l'offre publiée dans cette conversation"
             },
             {
-              "title": "mode texte",
-              "description": "Affichage : réponses en texte"
+              "title": "Peux-tu répondre en texte ?",
+              "description": "Affichage des réponses : texte"
             },
             {
-              "title": "mode carte",
-              "description": "Affichage : réponses en carte adaptive"
+              "title": "Peux-tu répondre en carte ?",
+              "description": "Affichage des réponses : carte adaptive"
             },
             {
-              "title": "mode widget",
-              "description": "Affichage : réponses en widget HTML interactif"
+              "title": "Peux-tu répondre en widget ?",
+              "description": "Affichage des réponses : widget HTML interactif"
             },
             {
               "title": "Que sais-tu faire ?",

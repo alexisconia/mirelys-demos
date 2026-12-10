@@ -37,15 +37,21 @@ test("suggestions du manifeste Teams : chaque titre est routé vers la bonne int
   const commands: { title: string; description: string }[] = manifest.bots[0].commandLists[0].commands;
   assert.ok(commands.length <= 10);
   const expected: Record<string, string> = {
-    "Occupation au 15 décembre": "occupancy", "Occupation semaine 52": "occupancy", "Rapport de revenu semaine 51": "report",
-    "Rédige l'annonce de l'offre": "announce", "Où en est l'offre publiée ?": "followup",
-    "mode texte": "mode", "mode carte": "mode", "mode widget": "mode", "Que sais-tu faire ?": "help",
+    "Comment est l'occupation S51 ?": "occupancy", "Et l'occupation en semaine 52 ?": "occupancy", "Quel revenu en semaine 51 ?": "report",
+    "Peux-tu rédiger l'annonce ?": "announce", "Où en est l'offre publiée ?": "followup",
+    "Peux-tu répondre en texte ?": "mode", "Peux-tu répondre en carte ?": "mode", "Peux-tu répondre en widget ?": "mode", "Que sais-tu faire ?": "help",
   };
   for (const c of commands) {
     assert.ok(c.title.length <= 32 && c.description.length <= 128, c.title);
     assert.equal(parseIntent(c.title).kind, expected[c.title], c.title);
   }
-  assert.deepEqual(parseIntent("Occupation semaine 52"), { kind: "occupancy", week: "2026-W52" });
+  assert.deepEqual(parseIntent("Comment est l'occupation S51 ?"), { kind: "occupancy", week: "2026-W51" });
+  assert.deepEqual(parseIntent("Et l'occupation en semaine 52 ?"), { kind: "occupancy", week: "2026-W52" });
+  assert.deepEqual(parseIntent("Quel revenu en semaine 51 ?"), { kind: "report", week: "2026-W51" });
+  assert.deepEqual(parseIntent("Peux-tu répondre en carte ?"), { kind: "mode", mode: "carte" });
+  assert.deepEqual(parseIntent("Peux-tu répondre en widget ?"), { kind: "mode", mode: "widget" });
+  assert.deepEqual(parseIntent("Peux-tu répondre en texte ?"), { kind: "mode", mode: "texte" });
+  assert.deepEqual(parseIntent("mode widget"), { kind: "mode", mode: "widget" });
 });
 
 test("carte adaptive : boutons de remise sur l'hôtel le plus faible", () => {

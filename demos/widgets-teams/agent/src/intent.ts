@@ -31,10 +31,10 @@ export function extractWeek(text: string): string | undefined {
 export function parseIntent(raw: string): Intent {
   const text = raw.replace(/<at>.*?<\/at>/gi, " ").replace(/<[^>]+>/g, " ").trim().toLowerCase();
   const mode = /^mode\s+(texte|text|carte|card|widget)\b/.exec(text);
-  if (mode) {
-    const m = mode[1];
-    return { kind: "mode", mode: m.startsWith("text") ? "texte" : m.startsWith("car") ? "carte" : "widget" };
-  }
+  // Forme question des suggestions : « Peux-tu répondre en carte ? », « Réponds avec un widget ».
+  const ask = /r[ée]pond(?:re|s)?\s+(?:en|avec|sous forme d[e'])\s*(?:une?\s+)?(texte|text|carte|card|widget)\b/.exec(text);
+  const m = mode?.[1] ?? ask?.[1];
+  if (m) return { kind: "mode", mode: m.startsWith("text") ? "texte" : m.startsWith("car") ? "carte" : "widget" };
   if (/rapport|revenu|chiffre d'affaires|\bca\b/.test(text)) return { kind: "report", week: extractWeek(text) };
   if (/occupation|occup|remplissage|taux|tof/.test(text)) return { kind: "occupancy", week: extractWeek(text) };
   if (/annonce|r[ée]dige/.test(text)) return { kind: "announce", offerId: /\boff-[a-z0-9-]+/i.exec(raw)?.[0]?.toUpperCase() };
