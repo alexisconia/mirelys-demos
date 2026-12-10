@@ -54,7 +54,8 @@ Charger le zip dans Teams (Applications > Charger une application personnalisée
 - `host-context-changed` absent : le widget ne sait pas quand l'utilisateur quitte le plein écran (bouton « Réduire » disponible).
 - CORS : le serveur accepte les origines `*.widget-renderer.usercontent.microsoft`.
 - Robustesse : la semaine est acceptée sous la forme que le modèle choisit (« 15 décembre », 2026-12-15T00:00:00Z, 15/12, W51…) et l'en-tête `Accept` est complété si le client n'annonce pas les deux formats exigés par le SDK (sinon 406). Chaque requête est journalisée (`az containerapp logs show -g rg-mirelys-demo -n <ca-mcp-…> --tail 50`).
-- Non vérifié : `_meta.ui.visibility: ["app"]` (simulate_offer, publish_offer) est listé comme pris en charge via son équivalent OpenAI ; si le widget ne peut pas les appeler dans Copilot, c'est la cause probable.
+- Vérifié le 10 décembre (journal du serveur) : dans Copilot, le widget appelle bien les outils réservés au widget (`_meta.ui.visibility: ["app"]` : optimize_portfolio, optimize_offer…).
+- **Cache de Copilot** : après une modification des outils côté serveur, Copilot a continué à échouer pendant la soirée (il listait les outils sans jamais les appeler), puis tout a fonctionné le lendemain matin sans autre changement. Après toute modification des outils, prévoir du délai et tester dans une nouvelle conversation avant une démo. Les correctifs appliqués entre-temps (semaine en texte libre, schémas à type unique, CORS) restent en place ; on ne sait pas lequel a compté.
 
 Prérequis : licence Microsoft 365 Copilot, chargement d'applications personnalisées autorisé.
 
